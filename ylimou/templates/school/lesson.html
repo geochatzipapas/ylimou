@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Παρουσίες {{ l.date }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('school.class_page', cid=c.id, tab='attendance') }}">← {{ c.name }} · Παρουσίες</a>
+<h1>🗓 Παρουσίες μαθήματος</h1>
+<form method="post" class="stack">
+  <div class="card row">
+    <label>Ημερομηνία <input type="date" name="date" value="{{ l.date }}"></label>
+    <label style="max-width:110px">Ώρες <input name="hours" value="{{ l.hours|round(1) }}" inputmode="decimal"></label>
+    <label style="flex:2">Θέμα <input name="topic" value="{{ l.topic }}"></label>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>{{ students|length }} μαθητές</h2>
+      <button type="button" class="btn small" onclick="document.querySelectorAll('input[value=παρών]').forEach(r=>r.checked=true)">Όλοι παρόντες</button></div>
+    {% for s in students %}{% set m = marks.get(s.id) %}{% set cur = m.status if m else 'παρών' %}
+    <div class="att-row">
+      <b>{{ s.full_name }}</b>
+      <div class="status-pick">
+        {% for st, cls in [('παρών','p'),('απών','a'),('δικαιολογημένη','d'),('καθυστέρηση','k')] %}
+        <label><input type="radio" name="s_{{ s.id }}" value="{{ st }}" {{ 'checked' if cur == st }}><span class="{{ cls }}">{{ st|capitalize }}</span></label>
+        {% endfor %}
+      </div>
+      <input name="n_{{ s.id }}" value="{{ m.note if m else '' }}" placeholder="Σημείωση (προαιρετικά)" class="att-note">
+      {% if m and m.notified %}<span class="badge ok" title="Ο γονέας ειδοποιήθηκε">✉ ειδοποιήθηκε</span>{% endif %}
+    </div>
+    {% else %}<p class="muted">Το τμήμα δεν έχει μαθητές.</p>{% endfor %}
+  </div>
+  <div class="row">
+    <button class="btn primary big">💾 Αποθήκευση & ειδοποίηση γονέων</button>
+    <button class="btn danger ghost" name="delete" value="1" formnovalidate onclick="return confirm('Διαγραφή του μαθήματος και των παρουσιών του;')">Διαγραφή μαθήματος</button>
+  </div>
+  <p class="hint">Για κάθε «απών» ή «καθυστέρηση» στέλνεται ειδοποίηση στους γονείς μία φορά (και email, αν έχει ρυθμιστεί).</p>
+</form>
+{% endblock %}

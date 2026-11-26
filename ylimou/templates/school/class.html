@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} · {{ c.subject_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="crumb" href="{{ url_for('subject', sid=c.subject_id) }}">← {{ c.subject_name }}</a>
+    <h1>👥 {{ c.name }} <small class="muted">{{ c.subject_name }} · {{ students|length }} μαθητές</small></h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('subject', sid=c.subject_id, class_id=c.id) }}">📚 Ύλη & δημιουργία εγγράφων</a>
+  </div>
+</div>
+
+<nav class="tabs no-print">
+  {% for key, label in tabs %}
+  <a href="{{ url_for('school.class_page', cid=c.id, tab=key) }}" class="{{ 'on' if key == tab }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{# ============================== ΜΑΘΗΤΕΣ ============================== #}
+{% if tab == 'students' %}
+  {% if creds %}
+  <div class="card creds">
+    <div class="card-head"><h2>🔑 Στοιχεία εισόδου</h2><button class="btn small no-print" onclick="window.print()">🖨 Εκτύπωση</button></div>
+    <table>
+      <tr><th>Ρόλος</th><th>Όνομα</th><th>Όνομα χρήστη</th><th>Προσωρινός κωδικός</th></tr>
+      {% for cr in creds %}<tr><td>{{ cr.role }}</td><td>{{ cr.name }}</td><td><code>{{ cr.username }}</code></td><td><code>{{ cr.password }}</code></td></tr>{% endfor %}
+    </table>
+    <p class="hint">Οι κωδικοί εμφανίζονται <b>μόνο τώρα</b>. Δώσ' τους στον μαθητή/γονέα: στην πρώτη σύνδεση θα ζητηθεί αλλαγή.
+      Αν χαθούν, πάτα «Νέος κωδικός».</p>
+  </div>
+  {% endif %}
+
+  <div class="layout">
+    <div class="card">
+      <h2>Μαθητές τμήματος</h2>
+      {% if students %}
+      <div class="table-wrap"><table class="table">
+        <tr><th>Μαθητής</th><th>Γονείς</th><th></th></tr>
+        {% for s in students %}
+        <tr>
+          <td><b>{{ s.full_name }}</b><br><span class="muted small">{{ s.username }}{% if s.last_login %} · συνδέθηκε {{ s.last_login[:10] }}{% endif %}</span></td>
+          <td class="small">
+            {% for p in parents[s.id] %}
+              <div>👤 {{ p.full_name }} <span class="muted">({{ p.username }}{% if p.email %}, ✉{% endif %})</span>
+                <form method="post" action="{{ url_for('school.reset_password', cid=c.id, uid=p.id) }}" class="inline" data-confirm="Νέος κωδικός για {{ p.full_name }};"><button class="linkbtn">νέος κωδικός</button></form></div>
+            {% else %}<span class="muted">—</span>{% endfor %}
+            <details class="mini">
+              <summary>+ γονέας</summary>
+              <form method="post" action="{{ url_for('school.guardian_add', cid=c.id, sid=s.id) }}" class="stack">
+                <input name="full_name" placeholder="Ονοματεπώνυμο γονέα">
+                <input name="email" type="email" placeholder="Email (για ειδοποιήσεις)">
+                <input name="phone" placeholder="Τηλέφωνο">
+                <span class="muted small">ή σύνδεση υπάρχοντος γονέα (π.χ. αδέρφια):</span>
+                <input name="username" placeholder="Όνομα χρήστη γονέα">
+                <button class="btn small primary">Προσθήκη</button>
+              </form>
+            </details>
+          </td>
+          <td class="row-btns">
+            <form method="post" action="{{ url_for('school.reset_password', cid=c.id, uid=s.id) }}" class="inline" data-confirm="Νέος προσωρινός κωδικός για {{ s.full_name }};"><button class="btn small">Νέος κωδικός</button></form>
+            <form method="post" action="{{ url_for('school.pupil_remove', cid=c.id, sid=s.id) }}" class="inline" data-confirm="Αφαίρεση του/της {{ s.full_name }} από το τμήμα;"><button class="x" title="Αφαίρεση">×</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </table></div>
+      {% else %}<p class="muted">Δεν υπάρχουν μαθητές ακόμη. Πρόσθεσε τον πρώτο από τη φόρμα.</p>{% endif %}
+    </div>
+    <aside>
+      <div class="card stack qr-card">
+        <div class="card-head"><h2>📱 Εγγραφή με QR</h2>
+          {% if join_open %}<span class="badge ok">ανοιχτή</span>{% else %}<span class="badge">κλειστή</span>{% endif %}</div>
+        <div class="qr-mini">{{ join_qr|safe }}</div>
+        <p class="join-code">Κωδικός: <b>{{ join_code }}</b></p>
+        <p class="hint" style="margin:0;word-break:break-all">{{ join_link }}</p>
+        {% if join_local %}
+        <div class="flash error small">⚠ Η διεύθυνση είναι τοπική και <b>δεν ανοίγει από τα κινητά</b>.
+          {% if lan_url %}Τρέξε την εφαρμογή με <code>run_lan</code> και {% if is_admin %}όρισε στις
+          <a href="{{ url_for('settings_page') }}">Ρυθμίσεις</a>{% else %}ζήτα από τον διαχειριστή να ορίσει{% endif %}
+          «Δημόσια διεύθυνση»: <code>{{ lan_url }}</code>{% endif %} (δες ΟΔΗΓΙΕΣ, ενότητα 7)</div>
+        {% endif %}
+        {% if not signup %}<p class="hint">Η αυτόματη δημιουργία λογαριασμού μαθητή είναι κλειστή: οι μαθητές χρειάζονται λογαριασμό από εσένα.</p>{% endif %}
+        <div class="row">
+          <a class="btn primary small" href="{{ url_for('school.class_qr', cid=c.id) }}">🖨 Αφίσα για την τάξη</a>
+          <form method="post" action="{{ url_for('school.join_settings', cid=c.id) }}" class="inline">
+            <button class="btn small" name="act" value="{{ 'close' if join_open else 'open' }}">{{ 'Κλείσιμο εγγραφών' if join_open else 'Άνοιγμα εγγραφών' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('school.join_settings', cid=c.id) }}" class="inline" data-confirm="Νέος κωδικός; Το τωρινό QR θα πάψει να ισχύει.">
+            <button class="btn small ghost" name="act" value="regenerate">Νέος κωδικός</button>
+          </form>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('school.pupil_add', cid=c.id) }}" class="card stack">
+        <h2>+ Νέος μαθητής</h2>
+        <input name="full_name" placeholder="Ονοματεπώνυμο μαθητή" required>
+        <input name="username" placeholder="Όνομα χρήστη (αυτόματα αν μείνει κενό)" autocapitalize="off">
+        <input name="email" type="email" placeholder="Email μαθητή (προαιρετικό)">
+        <span class="muted small">Γονέας (προαιρετικό, δημιουργείται μαζί):</span>
+        <input name="parent_name" placeholder="Ονοματεπώνυμο γονέα">
+        <input name="parent_email" type="email" placeholder="Email γονέα">
+        <input name="parent_phone" placeholder="Τηλέφωνο γονέα">
+        <button class="btn primary">Δημιουργία λογαριασμών</button>
+      </form>
+      <form method="post" action="{{ url_for('school.pupil_enroll', cid=c.id) }}" class="card stack">
+        <h2>Υπάρχων μαθητής</h2>
+        <p class="hint" style="margin:0">Για μαθητή που είναι ήδη σε άλλο τμήμα.</p>
+        <input name="username" placeholder="Όνομα χρήστη μαθητή" required autocapitalize="off">
+        <button class="btn">Εγγραφή στο τμήμα</button>
+      </form>
+    </aside>
+  </div>
+
+{# ============================== ΠΑΡΟΥΣΙΕΣ ============================== #}
+{% elif tab == 'attendance' %}
+  <form method="post" action="{{ url_for('school.lesson_add', cid=c.id) }}" class="card row">
+    <label>Ημερομηνία <input type="date" name="date" value="{{ today }}"></label>
+    <label style="max-width:110px">Ώρες <input name="hours" value="1" inputmode="decimal"></label>
+    <label style="flex:2">Θέμα μαθήματος <input name="topic" placeholder="π.χ. Πίνακες – ταξινόμηση"></label>
+    <button class="btn primary">+ Νέο μάθημα & παρουσίες</button>
+  </form>
+  <div class="card">
+    <h2>Παρουσιολόγιο</h2>
+    {% if lessons and students %}
+    <div class="table-wrap"><table class="table att">
+      <tr><th>Μαθητής</th>
+        {% for l in lessons[:14] %}<th class="c"><a href="{{ url_for('school.lesson', cid=c.id, lid=l.id) }}" title="{{ l.topic }}">{{ l.date[8:] }}/{{ l.date[5:7] }}</a></th>{% endfor %}
+        <th class="num">Απουσίες (ώρες)</th><th class="num">Παρουσία</th></tr>
+      {% for s in students %}{% set r = reports[s.id] %}
+      <tr><td>{{ s.full_name }}</td>
+        {% for l in lessons[:14] %}{% set st = marks.get((l.id, s.id), 'παρών') %}
+        <td class="c"><span class="st st-{{ STATUS_SHORT[st] }}" title="{{ st }}">{{ STATUS_SHORT[st] }}</span></td>{% endfor %}
+        <td class="num">{{ r.absence_hours|round(1) }}</td>
+        <td class="num">{{ (r.rate|round|int ~ '%') if r.rate is not none else '—' }}</td></tr>
+      {% endfor %}
+    </table></div>
+    <p class="hint">Π παρών · <span class="st st-Α">Α</span> απών · <span class="st st-Δ">Δ</span> δικαιολογημένη ·
+      <span class="st st-Κ">Κ</span> καθυστέρηση. Πάτα μια ημερομηνία για διόρθωση. Εμφανίζονται τα 14 πιο πρόσφατα μαθήματα.</p>
+    {% else %}<p class="muted">Δεν έχουν καταχωριστεί μαθήματα.</p>{% endif %}
+  </div>
+
+{# ============================== ΒΑΘΜΟΛΟΓΙΟ ============================== #}
+{% elif tab == 'grades' %}
+  <form method="post" action="{{ url_for('school.assessment_add', cid=c.id) }}" class="card row">
+    <label style="flex:2">Νέα στήλη <input name="title" placeholder="π.χ. Διαγώνισμα Κεφ. 2" required></label>
+    <label>Είδος <select name="kind">{% for k in KINDS %}<option>{{ k }}</option>{% endfor %}</select></label>
+    <label style="max-width:100px">Άριστα <input name="max_value" value="20" inputmode="decimal"></label>
+    <label>Ημερομηνία <input type="date" name="date" value="{{ today }}"></label>
+    {% if docs %}<label>Διαγώνισμα <select name="document_id"><option value="">—</option>{% for d in docs %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select></label>{% endif %}
+    <button class="btn primary">+ Προσθήκη</button>
+  </form>
+  <form method="post" action="{{ url_for('school.grades_save', cid=c.id) }}" class="card">
+    <div class="card-head"><h2>Βαθμολόγιο</h2><button class="btn primary">💾 Αποθήκευση βαθμών</button></div>
+    {% if assessments and students %}
+    <div class="table-wrap"><table class="table gradebook">
+      <tr><th>Μαθητής</th>
+        {% for a in assessments %}
+        <th class="c"><span title="{{ a.kind }} · {{ a.date }}">{{ a.title }}</span><br><span class="muted small">/{{ fmt(a.max_value) }} · {{ a.kind }}</span>
+          <button class="x" formaction="{{ url_for('school.assessment_delete', cid=c.id, aid=a.id) }}" formnovalidate
+                  onclick="return confirm('Διαγραφή της στήλης «{{ a.title }}» και των βαθμών της;')" title="Διαγραφή στήλης">×</button></th>
+        {% endfor %}
+        <th class="num">Μ.Ο. /20</th></tr>
+      {% for s in students %}
+      <tr><td>{{ s.full_name }}</td>
+        {% for a in assessments %}{% set v = values.get((a.id, s.id)) %}
+        <td class="c"><input class="gin" name="g_{{ a.id }}_{{ s.id }}" value="{{ fmt(v) if v is not none else '' }}" inputmode="decimal" aria-label="{{ s.full_name }} – {{ a.title }}"></td>
+        {% endfor %}
+        <td class="num"><b>{{ fmt(reports[s.id].avg) }}</b></td></tr>
+      {% endfor %}
+    </table></div>
+    <p class="hint">Οι γονείς ειδοποιούνται για κάθε νέο ή αλλαγμένο βαθμό (ρυθμίζεται από τις Ρυθμίσεις). Κενό κελί = χωρίς βαθμό.</p>
+    {% elif not students %}<p class="muted">Πρόσθεσε πρώτα μαθητές.</p>
+    {% else %}<p class="muted">Πρόσθεσε μια στήλη (διαγώνισμα, τεστ, προφορικό) για να ξεκινήσεις.</p>{% endif %}
+  </form>
+
+{# ============================== ΕΡΓΑΣΙΕΣ ============================== #}
+{% elif tab == 'assignments' %}
+  <div class="layout">
+    <div class="card">
+      <h2>Εργασίες</h2>
+      {% if assignments %}
+      <div class="table-wrap"><table class="table">
+        <tr><th>Εργασία</th><th>Παράδοση</th><th class="num">Υποβολές</th><th class="num">Βαθμολογημένες</th></tr>
+        {% for a in assignments %}
+        <tr><td><a href="{{ url_for('school.assignment', cid=c.id, aid=a.id) }}"><b>{{ a.title }}</b></a>
+              {% if a.doc_title %}<br><span class="muted small">📄 {{ a.doc_title }}</span>{% endif %}</td>
+            <td>{{ a.due or '—' }}</td><td class="num">{{ a.n_sub }}/{{ students|length }}</td><td class="num">{{ a.n_graded }}</td></tr>
+        {% endfor %}
+      </table></div>
+      {% else %}<p class="muted">Δεν υπάρχουν εργασίες.</p>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('school.assignment_add', cid=c.id) }}" class="card stack">
+      <h2>+ Νέα εργασία</h2>
+      <input name="title" placeholder="Τίτλος" required>
+      <textarea name="description" rows="4" placeholder="Οδηγίες προς τους μαθητές"></textarea>
+      <label>Συνοδευτικό έγγραφο
+        <select name="document_id"><option value="">— κανένα —</option>
+          {% for d in docs %}<option value="{{ d.id }}">{{ KIND_LABELS[d.kind] }}: {{ d.title }}</option>{% endfor %}</select></label>
+      <div class="row">
+        <label>Παράδοση έως <input type="date" name="due"></label>
+        <label style="max-width:110px">Άριστα <input name="max_grade" value="20" inputmode="decimal"></label>
+      </div>
+      <button class="btn primary">Δημιουργία & ειδοποίηση μαθητών</button>
+      <p class="hint">Η εργασία προστίθεται αυτόματα ως στήλη στο βαθμολόγιο.</p>
+    </form>
+  </div>
+
+{# ============================== ΥΛΙΚΟ ============================== #}
+{% elif tab == 'material' %}
+  <div class="card">
+    <h2>Υλικό για τους μαθητές</h2>
+    <p class="hint">Οι μαθητές βλέπουν μόνο ό,τι δημοσιεύεις εδώ. Τα έγγραφα φτιάχνονται από τη σελίδα
+      <a href="{{ url_for('subject', sid=c.subject_id, class_id=c.id) }}">ύλης του μαθήματος</a>.
+      Συμβουλή: δημοσίευσε τις απαντήσεις ενός διαγωνίσματος αφού γραφτεί.</p>
+    {% if docs %}
+    <div class="table-wrap"><table class="table">
+      {% for d in docs %}
+      <tr><td><span class="tag {{ d.kind }}">{{ KIND_LABELS[d.kind] }}</span> <a href="{{ url_for('document', did=d.id) }}">{{ d.title }}</a>
+            <br><span class="muted small">{{ d.created[:10] }}</span></td>
+          <td class="row-btns">
+            <form method="post" action="{{ url_for('school.material_publish', cid=c.id) }}" class="inline">
+              <input type="hidden" name="document_id" value="{{ d.id }}">
+              {% if d.published %}
+                <span class="badge ok">✓ δημοσιευμένο</span>
+                <input type="hidden" name="publish" value="0"><button class="btn small ghost">Απόσυρση</button>
+              {% else %}
+                <input type="hidden" name="publish" value="1"><button class="btn small primary">Δημοσίευση</button>
+              {% endif %}
+            </form>
+          </td></tr>
+      {% endfor %}
+    </table></div>
+    {% else %}<p class="muted">Δεν υπάρχουν έγγραφα για το μάθημα.</p>{% endif %}
+  </div>
+
+{# ============================== ΑΞΙΟΛΟΓΗΣΗ ============================== #}
+{% elif tab == 'evaluation' %}
+  <form method="get" class="card row">
+    <input type="hidden" name="tab" value="evaluation">
+    <label>Περίοδος <select name="period" onchange="this.form.submit()">{% for p in PERIODS %}<option {{ 'selected' if p == period }}>{{ p }}</option>{% endfor %}</select></label>
+    <p class="hint" style="flex:3">Βαθμολόγησε 1–5 κάθε κριτήριο και γράψε σχόλιο. Η αξιολόγηση φαίνεται στον γονέα μαζί με τους βαθμούς.</p>
+  </form>
+  <form method="post" action="{{ url_for('school.evaluation_save', cid=c.id) }}">
+    <input type="hidden" name="period" value="{{ period }}">
+    {% for s in students %}{% set e = evals.get(s.id) %}{% set r = reports[s.id] %}
+    <div class="card eval">
+      <div class="card-head"><h2>{{ s.full_name }}</h2>
+        <span class="muted small">Μ.Ο. {{ fmt(r.avg) }} · απουσίες {{ r.counts['απών'] }}/{{ r.lessons }}</span></div>
+      <div class="row">
+        {% for key, label in CRITERIA %}
+        <label>{{ label }}
+          <select name="{{ key }}_{{ s.id }}" data-crit="{{ key }}"><option value="">—</option>
+            {% for v in range(1, 6) %}<option value="{{ v }}" {{ 'selected' if e and e[key] == v }}>{{ v }}</option>{% endfor %}</select></label>
+        {% endfor %}
+      </div>
+      <label class="full">Σχόλιο
+        <textarea name="comment_{{ s.id }}" rows="3" id="cm_{{ s.id }}">{{ e.comment if e else '' }}</textarea></label>
+      {% if has_ai %}<button type="button" class="btn small" data-suggest="{{ url_for('school.evaluation_suggest', cid=c.id, sid=s.id) }}" data-target="cm_{{ s.id }}">✨ Πρόταση σχολίου με AI</button>{% endif %}
+    </div>
+    {% else %}<div class="card"><p class="muted">Δεν υπάρχουν μαθητές.</p></div>{% endfor %}
+    {% if students %}<button class="btn primary big">💾 Αποθήκευση αξιολόγησης</button>{% endif %}
+  </form>
+
+{# ============================== ΣΤΑΤΙΣΤΙΚΑ ============================== #}
+{% elif tab == 'stats' %}
+  <div class="charts-grid">
+    <div class="card"><h2>Μέσος όρος ανά μαθητή <small class="muted">/20</small></h2>
+      <div class="chart-box" data-chart="bars" data-values='{{ charts.avg|tojson }}' data-opts='{"max":20,"title":"Μέσος όρος ανά μαθητή"}'></div></div>
+    <div class="card"><h2>Ώρες απουσιών ανά μαθητή</h2>
+      <div class="chart-box" data-chart="bars" data-values='{{ charts.absences|tojson }}' data-opts='{"color":"#b45309","unit":" ώρ.","title":"Απουσίες"}'></div></div>
+    <div class="card"><h2>Μέσος όρος τμήματος ανά αξιολόγηση <small class="muted">/20</small></h2>
+      <div class="chart-box" data-chart="line" data-values='{{ charts.trend|tojson }}' data-opts='{"min":0,"max":20,"title":"Πορεία τμήματος"}'></div></div>
+    <div class="card"><h2>Ποσοστό παρουσίας ανά μάθημα</h2>
+      <div class="chart-box" data-chart="line" data-values='{{ charts.attendance|tojson }}' data-opts='{"min":0,"max":100,"unit":"%","color":"#b45309","title":"Παρουσία"}'></div></div>
+  </div>
+  <div class="card">
+    <h2>Σύνοψη</h2>
+    <div class="table-wrap"><table class="table">
+      <tr><th>Μαθητής</th><th class="num">Μ.Ο. /20</th><th class="num">Βαθμοί</th><th class="num">Απουσίες</th><th class="num">Ώρες απ.</th><th class="num">Παρουσία</th></tr>
+      {% for s in students %}{% set r = reports[s.id] %}
+      <tr><td>{{ s.full_name }}</td><td class="num"><b>{{ fmt(r.avg) }}</b></td><td class="num">{{ r.graded|length }}</td>
+          <td class="num">{{ r.counts['απών'] }} (+{{ r.counts['δικαιολογημένη'] }} δικ.)</td><td class="num">{{ r.absence_hours|round(1) }}</td>
+          <td class="num">{{ (r.rate|round|int ~ '%') if r.rate is not none else '—' }}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+<script>
+  document.querySelectorAll('[data-suggest]').forEach(b => b.addEventListener('click', async () => {
+    const card = b.closest('.eval'), fd = new FormData();
+    card.querySelectorAll('select[data-crit]').forEach(s => fd.append(s.dataset.crit, s.value));
+    fd.append('notes', document.getElementById(b.dataset.target).value);
+    b.disabled = true; b.textContent = '⏳ Το AI γράφει…';
+    try {
+      const r = await (await fetch(b.dataset.suggest, {method: 'POST', body: fd})).json();
+      if (r.ok) document.getElementById(b.dataset.target).value = r.text; else alert(r.error);
+    } finally { b.disabled = false; b.textContent = '✨ Πρόταση σχολίου με AI'; }
+  }));
+</script>
+{% endblock %}

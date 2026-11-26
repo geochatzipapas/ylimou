@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <a class="crumb" href="{{ url_for('past_exams', sid=subject.id, q=q) }}">← Θέματα εξετάσεων</a>
+    <h1>{{ r.title }}</h1>
+    <p class="muted small">{{ r.filename }}</p>
+  </div>
+  <div class="head-actions"><button class="btn" onclick="window.print()">🖨 Εκτύπωση</button></div>
+</div>
+<article class="paper past-text" id="text">{{ r.content }}</article>
+{% endblock %}
+{% block scripts %}
+<script>
+  // επισήμανση του όρου αναζήτησης
+  const q = {{ q|tojson }};
+  if (q) {
+    const el = document.getElementById('text');
+    const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+    const txt = el.textContent, nt = norm(txt), nq = norm(q);
+    let out = '', i = 0, k;
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    while ((k = nt.indexOf(nq, i)) >= 0) { out += esc(txt.slice(i, k)) + '<mark>' + esc(txt.slice(k, k + q.length)) + '</mark>'; i = k + q.length; }
+    el.innerHTML = out + esc(txt.slice(i));
+    document.querySelector('mark')?.scrollIntoView({block: 'center'});
+  }
+</script>
+{% endblock %}

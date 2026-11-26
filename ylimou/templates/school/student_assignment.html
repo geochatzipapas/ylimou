@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('school.student_class', cid=a.class_id) }}">← {{ a.subject_name }}</a>
+<h1>📝 {{ a.title }}</h1>
+<p class="muted">{{ ('Παράδοση έως ' ~ a.due) if a.due else 'Χωρίς προθεσμία' }} · Άριστα {{ fmt(a.max_grade) }}
+  {% if late %}<span class="badge">Η προθεσμία έληξε</span>{% endif %}</p>
+{% if a.description %}<div class="card sub-box">{{ a.description }}</div>{% endif %}
+{% if doc %}<p>📄 <a href="{{ url_for('school.student_document', did=doc.id) }}">{{ doc.title }}</a></p>{% endif %}
+
+{% if sub and sub.grade is not none %}
+<div class="card creds">
+  <h2>Βαθμός: {{ fmt(sub.grade) }} / {{ fmt(a.max_grade) }}</h2>
+  {% if sub.feedback %}<p><b>Σχόλιο καθηγητή:</b> {{ sub.feedback }}</p>{% endif %}
+</div>
+{% endif %}
+
+{% if sub and sub.submitted %}
+<div class="card">
+  <h2>Η υποβολή σου <span class="muted small">{{ sub.submitted[:16] }}</span></h2>
+  {% if sub.text %}<div class="sub-box">{{ sub.text }}</div>{% endif %}
+  {% if sub.stored_name %}<p>📎 <a href="{{ url_for('school.student_submission_file', subid=sub.id) }}">{{ sub.filename }}</a></p>{% endif %}
+</div>
+{% endif %}
+
+{% if not sub or sub.grade is none %}
+<form method="post" enctype="multipart/form-data" class="card stack">
+  <h2>{{ 'Νέα υποβολή' if sub and sub.submitted else 'Υποβολή εργασίας' }}</h2>
+  <textarea name="text" rows="8" placeholder="Γράψε εδώ την απάντησή σου…">{{ sub.text if sub else '' }}</textarea>
+  <label>Συνημμένο αρχείο (PDF, Word, εικόνα, .txt) <input type="file" name="file"></label>
+  <button class="btn primary big">📤 Υποβολή</button>
+</form>
+{% endif %}
+{% endblock %}

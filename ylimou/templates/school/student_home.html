@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Τα μαθήματά μου{% endblock %}
+{% block content %}
+<section class="hero"><h1>Γεια σου, {{ current_user.full_name.split()[0] }} 👋</h1></section>
+{% if upcoming %}
+<div class="card">
+  <h2>📝 Εκκρεμείς εργασίες</h2>
+  {% for a in upcoming %}
+  <a class="notif" href="{{ url_for('school.student_assignment', aid=a.id) }}">
+    <div><b>{{ a.title }}</b><div class="subtle">{{ a.subject_name }} · {{ ('παράδοση ' ~ a.due) if a.due else 'χωρίς προθεσμία' }}</div></div></a>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="page-head mt"><h2 style="margin:0">Τα μαθήματά μου</h2>
+  <a class="btn primary" href="{{ url_for('school.join_form') }}">➕ Εγγραφή σε τμήμα</a></div>
+<div class="grid">
+  {% for c in classes %}
+  <a class="card subject-card" href="{{ url_for('school.student_class', cid=c.id) }}">
+    <div class="sc-top"><span class="sc-icon">📘</span><div><h3>{{ c.subject_name }}</h3><p class="muted small">{{ c.name }} · {{ c.teacher_name or '' }}</p></div></div>
+    <div class="stats"><span><b>{{ info[c.id].docs }}</b> υλικό</span><span><b>{{ info[c.id].pending }}</b> εκκρεμείς εργασίες</span></div>
+  </a>
+  {% else %}<div class="empty card"><p>Δεν έχεις γραφτεί ακόμη σε τμήμα. Σκάναρε το QR του καθηγητή σου ή πάτα «Εγγραφή σε τμήμα» και γράψε τον κωδικό.</p></div>{% endfor %}
+</div>
+{% endblock %}

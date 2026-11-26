@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}QR εγγραφής · {{ c.name }}{% endblock %}
+{% block content %}
+<div class="no-print page-head">
+  <div><a class="crumb" href="{{ url_for('school.class_page', cid=c.id, tab='students') }}">← {{ c.name }}</a>
+    <h1>Αφίσα εγγραφής</h1></div>
+  <div class="head-actions">
+    <button class="btn primary" onclick="window.print()">🖨 Εκτύπωση</button>
+    <a class="btn" href="{{ url_for('school.class_qr_svg', cid=c.id) }}" download="qr-{{ c.name }}.svg">⬇ QR (εικόνα SVG)</a>
+  </div>
+</div>
+{% if local %}<div class="flash error no-print">⚠ Η διεύθυνση στο QR είναι τοπική ({{ url }}) και δεν ανοίγει από κινητά.
+  Δες τις οδηγίες «Εγγραφή με QR» στο αρχείο ΟΔΗΓΙΕΣ.</div>{% endif %}
+<div class="poster">
+  <p class="poster-school">{{ settings.school_name }}</p>
+  <h1>{{ c.subject_name }}</h1>
+  <h2>Τμήμα {{ c.name }}</h2>
+  <div class="poster-qr">{{ qr_svg|safe }}</div>
+  <ol class="poster-steps">
+    <li>Σκάναρε το QR με την κάμερα του κινητού σου.</li>
+    <li>Συνδέσου ή φτιάξε λογαριασμό μαθητή.</li>
+    <li>Πάτα «Εγγραφή στο τμήμα».</li>
+  </ol>
+  <p class="poster-code">ή άνοιξε <b>{{ url.rsplit('/join/', 1)[0] }}/join</b> και γράψε τον κωδικό<br><span>{{ code }}</span></p>
+</div>
+{% endblock %}

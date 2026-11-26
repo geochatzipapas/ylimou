@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('school.class_page', cid=c.id, tab='assignments') }}">← {{ c.name }} · Εργασίες</a>
+<h1>📝 {{ a.title }}</h1>
+<p class="muted">Παράδοση: {{ a.due or 'χωρίς προθεσμία' }} · Άριστα {{ fmt(a.max_grade) }}
+  {% if doc %} · 📄 <a href="{{ url_for('document', did=doc.id) }}">{{ doc.title }}</a>{% endif %}</p>
+{% if a.description %}<div class="card sub-box">{{ a.description }}</div>{% endif %}
+<form method="post">
+  {% for s in students %}{% set sub = subs.get(s.id) %}
+  <div class="card">
+    <div class="card-head"><h2>{{ s.full_name }}</h2>
+      {% if sub and sub.submitted %}<span class="badge ok">Υποβλήθηκε {{ sub.submitted[:16] }}{% if a.due and sub.submitted[:10] > a.due %} · εκπρόθεσμα{% endif %}</span>
+      {% else %}<span class="badge">Δεν έχει υποβληθεί</span>{% endif %}</div>
+    {% if sub and sub.text %}<div class="sub-box">{{ sub.text }}</div>{% endif %}
+    {% if sub and sub.stored_name %}<p>📎 <a href="{{ url_for('school.submission_file', subid=sub.id) }}">{{ sub.filename }}</a></p>{% endif %}
+    <div class="row" style="margin-top:8px">
+      <label style="max-width:120px">Βαθμός /{{ fmt(a.max_grade) }}
+        <input name="g_{{ s.id }}" value="{{ fmt(sub.grade) if sub and sub.grade is not none else '' }}" inputmode="decimal"></label>
+      <label style="flex:3">Σχόλιο προς τον μαθητή <input name="f_{{ s.id }}" value="{{ sub.feedback if sub else '' }}"></label>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="row">
+    <button class="btn primary big">💾 Αποθήκευση βαθμών & σχολίων</button>
+    <button class="btn danger ghost" name="delete" value="1" onclick="return confirm('Διαγραφή της εργασίας, των υποβολών και της στήλης βαθμολογίου;')">Διαγραφή εργασίας</button>
+  </div>
+</form>
+{% endblock %}

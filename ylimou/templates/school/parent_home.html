@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Τα παιδιά μου{% endblock %}
+{% block content %}
+<section class="hero"><h1>Τα παιδιά μου</h1></section>
+<div class="grid">
+  {% for k in kids %}{% set s = summary[k.id] %}
+  <a class="card subject-card" href="{{ url_for('school.parent_child', sid=k.id) }}">
+    <div class="sc-top"><span class="sc-icon">🎒</span><h3>{{ k.full_name }}</h3></div>
+    <div class="stats"><span><b>{{ fmt(s.avg) }}</b> Μ.Ο.</span><span><b>{{ s.absences }}</b> απουσίες</span><span><b>{{ s.classes }}</b> μαθήματα</span></div>
+  </a>
+  {% else %}<div class="empty card"><p>Δεν έχει συνδεθεί ακόμη παιδί με τον λογαριασμό σου. Επικοινώνησε με τον καθηγητή.</p></div>{% endfor %}
+</div>
+{% endblock %}

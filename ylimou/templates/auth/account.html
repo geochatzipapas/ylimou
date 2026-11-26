@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Ο λογαριασμός μου{% endblock %}
+{% block content %}
+<h1>Ο λογαριασμός μου</h1>
+<div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr))">
+  <form method="post" class="card stack">
+    <input type="hidden" name="form" value="profile">
+    <h2>Στοιχεία</h2>
+    <p class="muted small">{{ ROLE_LABELS[current_user.role] }} · όνομα χρήστη: <b>{{ current_user.username }}</b></p>
+    <label>Ονοματεπώνυμο <input name="full_name" value="{{ current_user.full_name }}"></label>
+    <label>Email {% if current_user.role == 'parent' %}<small>(για ειδοποιήσεις απουσιών/βαθμών)</small>{% endif %}
+      <input name="email" type="email" value="{{ current_user.email or '' }}"></label>
+    <label>Τηλέφωνο <input name="phone" value="{{ current_user.phone or '' }}"></label>
+    <button class="btn primary">Αποθήκευση</button>
+  </form>
+  <form method="post" class="card stack">
+    <input type="hidden" name="form" value="password">
+    <h2>Αλλαγή κωδικού</h2>
+    {% if current_user.must_change %}<div class="flash error">Ο κωδικός σου είναι προσωρινός: όρισε δικό σου.</div>{% endif %}
+    <label>Τρέχων κωδικός <input name="current" type="password" autocomplete="current-password" required></label>
+    <label>Νέος κωδικός <input name="new" type="password" minlength="6" autocomplete="new-password" required></label>
+    <label>Επανάληψη <input name="new2" type="password" minlength="6" autocomplete="new-password" required></label>
+    <button class="btn primary">Αλλαγή κωδικού</button>
+  </form>
+</div>
+{% endblock %}

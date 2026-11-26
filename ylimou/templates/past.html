@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Θέματα εξετάσεων · {{ subject.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="crumb" href="{{ url_for('subject', sid=subject.id) }}">← {{ subject.name }}</a>
+    <h1>📜 Θέματα εξετάσεων <small class="muted">{{ total }} αρχεία</small></h1>
+  </div>
+  <details class="inline-details">
+    <summary class="btn">+ Ανέβασμα θεμάτων</summary>
+    <form class="upload card" method="post" enctype="multipart/form-data" action="{{ url_for('upload', sid=subject.id) }}">
+      <input type="hidden" name="kind" value="θέματα">
+      <input type="file" name="files" multiple accept=".pdf,.docx,.txt,.md" required>
+      <button class="btn primary small">Ανέβασμα</button>
+      <p class="hint">Ονόμασε τα αρχεία π.χ. <code>2024-06-06-ΗΜΕΡ.pdf</code> για αυτόματη ταξινόμηση ανά έτος.</p>
+    </form>
+  </details>
+</div>
+
+<div class="card">
+  <form method="get" class="row">
+    <input name="q" value="{{ q }}" placeholder="Αναζήτηση σε όλα τα θέματα, π.χ. στοίβα, δυαδική αναζήτηση, ΕΠΙΛΕΞΕ">
+    <button class="btn primary">Αναζήτηση</button>
+    {% if q %}<a class="btn ghost" href="?">Καθαρισμός</a>{% endif %}
+  </form>
+  {% if q %}<p class="hint">Το «{{ q }}» βρέθηκε σε <b>{{ found }}</b> από {{ total }} αρχεία.</p>{% endif %}
+  <p class="hint">Το AI χρησιμοποιεί αυτά τα θέματα ως πρότυπο ύφους και δυσκολίας στα νέα διαγωνίσματα. Μπορεί
+    επίσης να συνθέσει διαγώνισμα αποκλειστικά από πραγματικά θέματα: επίλεξε «Ερωτήσεις → Πραγματικά θέματα
+    εξετάσεων» στη σελίδα του μαθήματος.</p>
+</div>
+
+{% for year, items in years.items() %}
+<section class="card past-year">
+  <h2>{{ year }}</h2>
+  <ul class="past-list">
+    {% for r, snippet in items %}
+    <li>
+      <a href="{{ url_for('past_exam', secid=r.id, q=q) }}">{{ r.title }}</a>
+      <span class="muted small">{{ r.content|length // 1000 }}k χαρ.</span>
+      <form method="post" action="{{ url_for('delete_material', mid=r.mid) }}" class="inline" data-confirm="Διαγραφή του «{{ r.filename }}»;">
+        <button class="x" title="Διαγραφή">×</button>
+      </form>
+      {% if snippet %}<div class="snippet">{{ snippet }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="empty card"><p>{% if q %}Δεν βρέθηκαν θέματα με «{{ q }}».{% else %}Δεν υπάρχουν ακόμη θέματα εξετάσεων.{% endif %}</p></div>
+{% endfor %}
+{% endblock %}

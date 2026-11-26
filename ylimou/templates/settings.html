@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Ρυθμίσεις{% endblock %}
+{% block content %}
+<h1>Ρυθμίσεις</h1>
+<form method="post" class="stack settings">
+  <div class="card stack">
+    <label>Όνομα φροντιστηρίου (μπαίνει στην κεφαλίδα των εγγράφων)
+      <input name="school_name" value="{{ settings.school_name }}">
+    </label>
+  </div>
+
+  <div class="card stack">
+    <h2>Ποιο AI φτιάχνει τα έγγραφα</h2>
+    <p class="hint" style="margin-top:-6px">Σημειώσεις, ύλη διαγωνίσματος, διαγωνίσματα και λύσεις φτιάχνονται από το
+      <b>κύριο AI</b>. Αν αποτύχει (π.χ. όριο χρήσης), αναλαμβάνει αυτόματα το <b>εφεδρικό</b>, το οποίο μπορεί
+      επίσης να ελέγχει τις λύσεις των διαγωνισμάτων.</p>
+    <div class="row">
+      <label>Κύριο AI
+        <select name="ai_primary">
+          {% for k, v in providers.items() %}<option value="{{ k }}" {{ 'selected' if settings.ai_primary == k }}>{{ v }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Εφεδρικό AI
+        <select name="ai_secondary">
+          <option value="">— κανένα —</option>
+          {% for k, v in providers.items() %}<option value="{{ k }}" {{ 'selected' if settings.ai_secondary == k }}>{{ v }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" name="ai_review" value="1" {{ 'checked' if settings.ai_review == '1' }}>
+      Διπλός έλεγχος: το δεύτερο AI ελέγχει και διορθώνει τις λύσεις κάθε νέου διαγωνίσματος</label>
+  </div>
+
+  <div class="providers-grid">
+    <fieldset class="card prov" data-p="gemini">
+      <legend>Google Gemini</legend>
+      <p class="hint">Δωρεάν κλειδί από το <b>aistudio.google.com</b> → Get API key.</p>
+      <label>API key <input name="gemini_key" type="password" value="{{ settings.gemini_key }}" autocomplete="off"></label>
+      <label>Μοντέλο
+        <div class="row model-row">
+          <input name="gemini_model" list="models-gemini" value="{{ settings.gemini_model }}" placeholder="κενό = αυτόματη επιλογή">
+          <button type="button" class="btn small" data-load="gemini">Φόρτωση μοντέλων</button>
+        </div>
+      </label>
+      <datalist id="models-gemini"></datalist>
+      <p class="hint model-info" data-info="gemini"></p>
+    </fieldset>
+
+    <fieldset class="card prov" data-p="grok">
+      <legend>xAI Grok</legend>
+      <p class="hint">Κλειδί από το <b>console.x.ai</b> → API Keys (απαιτεί πιστωτικές μονάδες ή πληρωμή).</p>
+      <label>API key <input name="grok_key" type="password" value="{{ settings.grok_key }}" autocomplete="off"></label>
+      <label>Μοντέλο
+        <div class="row model-row">
+          <input name="grok_model" list="models-grok" value="{{ settings.grok_model }}" placeholder="κενό = αυτόματη επιλογή">
+          <button type="button" class="btn small" data-load="grok">Φόρτωση μοντέλων</button>
+        </div>
+      </label>
+      <datalist id="models-grok"></datalist>
+      <p class="hint model-info" data-info="grok"></p>
+      <details><summary class="hint">Για προχωρημένους</summary>
+        <label>Base URL <input name="grok_base" value="{{ settings.grok_base }}"></label>
+      </details>
+    </fieldset>
+
+    <fieldset class="card prov" data-p="openai_compat">
+      <legend>Groq / OpenRouter / OpenAI</legend>
+      <p class="hint">Οποιοδήποτε API συμβατό με OpenAI. Groq: <code>https://api.groq.com/openai/v1</code> ·
+        OpenRouter: <code>https://openrouter.ai/api/v1</code></p>
+      <label>Base URL <input name="openai_base" value="{{ settings.openai_base }}"></label>
+      <label>API key <input name="openai_key" type="password" value="{{ settings.openai_key }}" autocomplete="off"></label>
+      <label>Μοντέλο
+        <div class="row model-row">
+          <input name="openai_model" list="models-openai_compat" value="{{ settings.openai_model }}" placeholder="κενό = αυτόματη επιλογή">
+          <button type="button" class="btn small" data-load="openai_compat">Φόρτωση μοντέλων</button>
+        </div>
+      </label>
+      <datalist id="models-openai_compat"></datalist>
+      <p class="hint model-info" data-info="openai_compat"></p>
+    </fieldset>
+
+    <fieldset class="card prov" data-p="ollama">
+      <legend>Ollama (τοπικά)</legend>
+      <p class="hint">Μοντέλο στον υπολογιστή σου, χωρίς internet. Συνήθως <code>http://localhost:11434</code>.</p>
+      <label>URL <input name="ollama_url" value="{{ settings.ollama_url }}" placeholder="http://localhost:11434"></label>
+      <label>Μοντέλο <input name="ollama_model" value="{{ settings.ollama_model }}"></label>
+    </fieldset>
+  </div>
+
+  <div class="card stack">
+    <h2>Εγγραφή μαθητών με QR</h2>
+    <label>Δημόσια διεύθυνση της εφαρμογής (μπαίνει στα QR)
+      <input name="public_url" value="{{ settings.public_url }}" placeholder="π.χ. http://192.168.1.20:5000 ή https://ylimou.mysite.gr"></label>
+    <p class="hint">Τα κινητά των μαθητών πρέπει να μπορούν να ανοίξουν αυτή τη διεύθυνση. Στο ίδιο Wi-Fi: τρέξε
+      <code>run_lan</code> και βάλε την IP του υπολογιστή{% if lan_ip %} (μάλλον <code>{{ lan_ip }}</code>){% endif %}.
+      Αν μείνει κενό, χρησιμοποιείται η διεύθυνση από την οποία βλέπεις τώρα την εφαρμογή.</p>
+    <label class="check"><input type="checkbox" name="allow_signup" value="1" {{ 'checked' if settings.allow_signup == '1' }}>
+      Οι μαθητές μπορούν να φτιάξουν μόνοι τους λογαριασμό (για την εγγραφή με QR)</label>
+  </div>
+
+  <div class="card stack">
+    <h2>Ειδοποιήσεις γονέων</h2>
+    <label class="check"><input type="checkbox" name="notify_absence" value="1" {{ 'checked' if settings.notify_absence == '1' }}>
+      Ειδοποίηση γονέα για απουσία ή καθυστέρηση</label>
+    <label class="check"><input type="checkbox" name="notify_grade" value="1" {{ 'checked' if settings.notify_grade == '1' }}>
+      Ειδοποίηση γονέα για νέο βαθμό</label>
+    <p class="hint">Οι ειδοποιήσεις εμφανίζονται πάντα στην εφαρμογή (🔔). Για να στέλνονται και με email, συμπλήρωσε
+      τα στοιχεία SMTP. Με Gmail: smtp.gmail.com, θύρα 587 και «κωδικός εφαρμογής» από τον λογαριασμό Google.</p>
+    <div class="row">
+      <label>SMTP server <input name="smtp_host" value="{{ settings.smtp_host }}" placeholder="smtp.gmail.com"></label>
+      <label style="max-width:110px">Θύρα <input name="smtp_port" value="{{ settings.smtp_port }}"></label>
+    </div>
+    <div class="row">
+      <label>Χρήστης <input name="smtp_user" value="{{ settings.smtp_user }}" autocomplete="off"></label>
+      <label>Κωδικός <input name="smtp_password" type="password" value="{{ settings.smtp_password }}" autocomplete="off"></label>
+      <label>Αποστολέας <input name="smtp_from" value="{{ settings.smtp_from }}" placeholder="Φροντιστήριο &lt;info@...&gt;"></label>
+    </div>
+  </div>
+
+  <div class="card stack">
+    <label>Μέγιστοι χαρακτήρες ύλης ανά κλήση AI
+      <input name="max_chars" value="{{ settings.max_chars }}" inputmode="numeric">
+    </label>
+    <p class="hint">Τα κλειδιά αποθηκεύονται μόνο τοπικά στο ylimou.db. Μπορείς να τα δώσεις και ως μεταβλητές
+      περιβάλλοντος GEMINI_API_KEY, XAI_API_KEY, OPENAI_COMPAT_API_KEY.</p>
+    <div class="row">
+      <button class="btn primary">Αποθήκευση</button>
+      <button class="btn" name="test" value="1" data-nobusy>Αποθήκευση & δοκιμή σύνδεσης</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Επισήμανση των παρόχων που χρησιμοποιούνται
+  function mark() {
+    const used = [document.querySelector('[name=ai_primary]').value, document.querySelector('[name=ai_secondary]').value];
+    document.querySelectorAll('.prov').forEach(f => {
+      const i = used.indexOf(f.dataset.p);
+      f.classList.toggle('used', i >= 0);
+      f.dataset.role = i === 0 ? 'Κύριο' : i === 1 ? 'Εφεδρικό' : '';
+    });
+  }
+  document.querySelectorAll('[name=ai_primary],[name=ai_secondary]').forEach(s => s.addEventListener('change', mark));
+  mark();
+  document.querySelectorAll('[data-load]').forEach(b => b.addEventListener('click', async () => {
+    const p = b.dataset.load, info = document.querySelector(`[data-info=${p}]`);
+    info.textContent = 'Φόρτωση…';
+    try {
+      const r = await (await fetch(`{{ url_for('settings_models', p='X') }}`.replace('X', p))).json();
+      if (!r.ok) { info.textContent = '✗ ' + r.error; return; }
+      document.getElementById('models-' + p).innerHTML = r.models.map(m => `<option value="${m}">`).join('');
+      info.innerHTML = `${r.models.length} μοντέλα. Αυτόματη επιλογή: <b>${r.auto || '—'}</b>. Κάνε κλικ στο πεδίο για να διαλέξεις άλλο.`;
+    } catch (e) { info.textContent = '✗ ' + e; }
+  }));
+</script>
+{% endblock %}

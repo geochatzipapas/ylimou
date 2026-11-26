@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Editor ΓΛΩΣΣΑΣ{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    {% if pli_id %}<a class="crumb" href="{{ url_for('subject', sid=pli_id) }}">← Πληροφορική</a>{% endif %}
+    <h1>💻 Editor ΓΛΩΣΣΑΣ</h1>
+  </div>
+  <div class="head-actions">
+    <select id="examples" class="btn">
+      <option value="">📚 Παραδείγματα…</option>
+      {% for name in examples %}<option>{{ name }}</option>{% endfor %}
+    </select>
+    <details class="progs">
+      <summary class="btn">📁 Τα προγράμματά μου ({{ programs|length }})</summary>
+      <ul>
+        {% for p in programs %}
+        <li>
+          <a href="?prog={{ p.id }}">{{ p.title }}</a>
+          <span class="muted small">{{ p.updated[:10] }}</span>
+          <form method="post" action="{{ url_for('glossa_delete', pid=p.id) }}" class="inline" data-confirm="Διαγραφή προγράμματος;">
+            <button class="x">×</button>
+          </form>
+        </li>
+        {% else %}<li class="muted">Δεν έχεις αποθηκεύσει προγράμματα.</li>{% endfor %}
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div class="g-layout">
+  <section class="card g-editor-card">
+    <div class="g-toolbar">
+      <input id="title" class="g-title" placeholder="Τίτλος προγράμματος" value="{{ current.title if current else '' }}">
+      <button class="btn primary" id="btn-run" title="Ctrl+Enter">▶ Εκτέλεση</button>
+      <button class="btn" id="btn-check">✓ Έλεγχος</button>
+      <button class="btn" id="btn-format" title="Κεφαλαία στις εντολές και στοίχιση">⇥ Μορφοποίηση</button>
+      <button class="btn" id="btn-wrap" title="Πρόσθεσε ΠΡΟΓΡΑΜΜΑ/ΜΕΤΑΒΛΗΤΕΣ σε απόσπασμα κώδικα">⧉ Σε πρόγραμμα</button>
+      <span class="spacer"></span>
+      <button class="btn" id="btn-save" title="Ctrl+S">💾 Αποθήκευση</button>
+      <button class="btn ghost" id="btn-new">Νέο</button>
+      <button class="btn ghost" id="btn-download" title="Λήψη ως .txt">⬇</button>
+      <label class="btn ghost" title="Άνοιγμα αρχείου .txt">📂<input type="file" id="file" accept=".txt,.glo,.gl" hidden></label>
+    </div>
+
+    <div class="g-snippets" aria-label="Γρήγορη εισαγωγή">
+      <button data-s="<-">←</button>
+      <button data-s="ΔΙΑΒΑΣΕ ">ΔΙΑΒΑΣΕ</button>
+      <button data-s="ΓΡΑΨΕ ">ΓΡΑΨΕ</button>
+      <button data-s="ΑΝ | ΤΟΤΕ\n\nΤΕΛΟΣ_ΑΝ">ΑΝ</button>
+      <button data-s="ΑΝ | ΤΟΤΕ\n\nΑΛΛΙΩΣ\n\nΤΕΛΟΣ_ΑΝ">ΑΝ…ΑΛΛΙΩΣ</button>
+      <button data-s="ΓΙΑ | ΑΠΟ 1 ΜΕΧΡΙ \n\nΤΕΛΟΣ_ΕΠΑΝΑΛΗΨΗΣ">ΓΙΑ</button>
+      <button data-s="ΟΣΟ | ΕΠΑΝΑΛΑΒΕ\n\nΤΕΛΟΣ_ΕΠΑΝΑΛΗΨΗΣ">ΟΣΟ</button>
+      <button data-s="ΑΡΧΗ_ΕΠΑΝΑΛΗΨΗΣ\n|\nΜΕΧΡΙΣ_ΟΤΟΥ ">ΑΡΧΗ_ΕΠ.</button>
+      <button data-s="ΕΠΙΛΕΞΕ |\nΠΕΡΙΠΤΩΣΗ \n\nΠΕΡΙΠΤΩΣΗ ΑΛΛΙΩΣ\n\nΤΕΛΟΣ_ΕΠΙΛΟΓΩΝ">ΕΠΙΛΕΞΕ</button>
+      <button data-s="ΚΑΛΕΣΕ |()">ΚΑΛΕΣΕ</button>
+      <button data-s=" MOD ">MOD</button>
+      <button data-s=" DIV ">DIV</button>
+      <button data-s=" <> ">&lt;&gt;</button>
+    </div>
+
+    <div class="g-editor" id="editor">
+      <pre class="g-gutter" id="gutter" aria-hidden="true"></pre>
+      <div class="g-area">
+        <pre class="g-hl" id="hl" aria-hidden="true"></pre>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">{{ current.code if current else '' }}</textarea>
+      </div>
+    </div>
+    <div id="status" class="g-status"></div>
+  </section>
+
+  <aside class="g-side">
+    <div class="card">
+      <h2>Είσοδος <small class="muted">(τιμές για τις ΔΙΑΒΑΣΕ)</small></h2>
+      <textarea id="input" rows="3" class="mono" placeholder="π.χ. 5 8 12  (χωρίζονται με κενό, κόμμα ή γραμμή· κείμενο με κενά σε 'εισαγωγικά')">{{ current.input if current else '' }}</textarea>
+    </div>
+    <div class="card g-results">
+      <div class="g-tabs">
+        <button class="on" data-tab="out">Έξοδος</button>
+        <button data-tab="trace">Πίνακας τιμών</button>
+        <button data-tab="vars">Μεταβλητές</button>
+      </div>
+      <div class="g-pane on" id="pane-out"><pre id="console" class="g-console"><span class="muted">Πάτα ▶ Εκτέλεση (Ctrl+Enter)</span></pre></div>
+      <div class="g-pane" id="pane-trace">
+        <div class="row g-trace-opts">
+          <label><input type="checkbox" id="compact" checked> Συμπτυγμένος</label>
+          <label><input type="checkbox" id="showcond" checked> Συνθήκες</label>
+          <button class="btn small" id="btn-copy">Αντιγραφή</button>
+        </div>
+        <div id="trace" class="g-trace muted">Εκτέλεσε το πρόγραμμα για να δεις τον πίνακα τιμών.</div>
+      </div>
+      <div class="g-pane" id="pane-vars"><div id="vars" class="muted">—</div></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.GLOSSA = {
+    examples: {{ examples|tojson }},
+    progId: {{ (current.id if current else 'null') }},
+    urls: {
+      run: "{{ url_for('glossa_run') }}", check: "{{ url_for('glossa_check') }}",
+      format: "{{ url_for('glossa_format') }}", wrap: "{{ url_for('glossa_wrap') }}",
+      save: "{{ url_for('glossa_save') }}"
+    }
+  };
+</script>
+<script src="{{ url_for('static', filename='glossa.js') }}"></script>
+{% endblock %}

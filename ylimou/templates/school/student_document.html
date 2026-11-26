@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><a class="crumb" href="javascript:history.back()">← Πίσω</a>
+    <h1><span class="tag {{ doc.kind }}">{{ KIND_LABELS[doc.kind] }}</span> {{ doc.title }}</h1></div>
+  <div class="head-actions">
+    <a class="btn primary" href="{{ url_for('school.student_document_docx', did=doc.id) }}">⬇ Word</a>
+    <button class="btn" onclick="window.print()">🖨 Εκτύπωση / PDF</button>
+  </div>
+</div>
+<article class="paper">{{ doc.content | md }}</article>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('.paper pre code').forEach(c => {
+    const txt = c.textContent;
+    if (!/(<-|←|ΓΡΑΨΕ|ΔΙΑΒΑΣΕ|ΤΕΛΟΣ_ΕΠΑΝΑΛΗΨΗΣ|ΤΕΛΟΣ_ΑΝ|ΠΡΟΓΡΑΜΜΑ)/i.test(txt)) return;
+    const b = document.createElement('button'); b.className = 'to-editor'; b.textContent = '▶ Στον editor';
+    b.onclick = () => { try { sessionStorage.setItem('glossa_import', txt); } catch (e) {} window.open("{{ url_for('glossa_editor') }}", '_blank'); };
+    c.parentElement.appendChild(b);
+  });
+</script>
+{% endblock %}

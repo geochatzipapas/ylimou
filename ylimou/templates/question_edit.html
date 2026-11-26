@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Ερώτηση{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('bank', sid=subject.id) }}">← Τράπεζα θεμάτων</a>
+<h1>Επεξεργασία ερώτησης</h1>
+<form method="post" class="card stack">
+  <div class="row">
+    <label>Τύπος
+      <select name="qtype">{% for k, v in QTYPES.items() %}<option value="{{ k }}" {{ 'selected' if k == q.qtype }}>{{ v }}</option>{% endfor %}</select>
+    </label>
+    <label>Δυσκολία <input name="difficulty" value="{{ q.difficulty }}"></label>
+    <label>Μονάδες <input name="points" value="{{ q.points }}" inputmode="numeric"></label>
+    <label>Ενότητα
+      <select name="section_id">
+        <option value="">—</option>
+        {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == q.section_id }}>{{ s.code }} {{ s.title }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label>Εκφώνηση <textarea name="text" rows="5">{{ q.text }}</textarea></label>
+  <label>Επιλογές (μία ανά γραμμή, μόνο για πολλαπλής) <textarea name="options" rows="4">{{ q.options or '' }}</textarea></label>
+  <label>Απάντηση / λύση <textarea name="answer" rows="6">{{ q.answer or '' }}</textarea></label>
+  <button class="btn primary">Αποθήκευση</button>
+</form>
+{% endblock %}

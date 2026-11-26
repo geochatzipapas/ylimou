@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Τράπεζα θεμάτων{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('subject', sid=subject.id) }}">← {{ subject.name }}</a>
+<h1>Τράπεζα θεμάτων <small class="muted">{{ questions|length }} ερωτήσεις</small></h1>
+
+<form class="toolbar card" method="get">
+  <select name="section_id">
+    <option value="">Όλες οι ενότητες</option>
+    {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == section_id }}>{{ s.code }} {{ s.title }}</option>{% endfor %}
+  </select>
+  <select name="qtype">
+    <option value="">Όλοι οι τύποι</option>
+    {% for k, v in QTYPES.items() %}<option value="{{ k }}" {{ 'selected' if k == qtype }}>{{ v }}</option>{% endfor %}
+  </select>
+  <button class="btn small">Φίλτρο</button>
+</form>
+
+{% for q in questions %}
+<div class="card question">
+  <div class="q-meta">
+    <span class="tag">{{ QTYPES.get(q.qtype, q.qtype) }}</span>
+    <span class="muted small">{{ q.sec_code or '' }} {{ q.sec_title or 'χωρίς ενότητα' }} · {{ q.difficulty }} · {{ q.points }} μον.</span>
+    {% if q.used_by %}<span class="badge">Δόθηκε σε: {{ q.used_by }}</span>{% endif %}
+    <span class="spacer"></span>
+    <a href="{{ url_for('edit_question', qid=q.id) }}">✎</a>
+    <form method="post" action="{{ url_for('delete_question', qid=q.id) }}" class="inline" data-confirm="Διαγραφή ερώτησης;">
+      <button class="x">×</button>
+    </form>
+  </div>
+  <div class="q-text">{{ q.text | md }}</div>
+  {% if q.options %}<ul>{% for o in q.options.split('\n') if o %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
+  <details><summary>Απάντηση</summary><div>{{ q.answer | md }}</div></details>
+</div>
+{% else %}
+<div class="empty card"><p>Η τράπεζα γεμίζει αυτόματα κάθε φορά που δημιουργείς διαγώνισμα με νέες ερωτήσεις.</p></div>
+{% endfor %}
+{% endblock %}

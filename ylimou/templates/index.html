@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Μαθήματα{% endblock %}
+
+{% macro subject_card(s, info, current) %}
+<a class="card subject-card" href="{{ url_for('subject', sid=s.id) }}">
+  <div class="sc-top">
+    <span class="sc-icon">{{ info.icon }}</span>
+    <h3>{{ s.name }}</h3>
+  </div>
+  {% set also = info.fields | reject('equalto', current) | list %}
+  {% if also %}<p class="muted small">Επίσης στο {% for f in also %}{{ FIELDS[f].short }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  <div class="stats">
+    <span><b>{{ s.n_sections }}</b> ενότητες</span>
+    <span><b>{{ s.n_docs }}</b> έγγραφα</span>
+    <span><b>{{ s.n_questions }}</b> ερωτήσεις</span>
+  </div>
+  {% if not s.n_sections %}<span class="badge">Χωρίς ύλη ακόμη</span>{% endif %}
+</a>
+{% endmacro %}
+
+{% block content %}
+<section class="hero">
+  <h1>Καλώς ήρθες, {{ current_user.full_name.split()[0] }}</h1>
+</section>
+
+<section class="field" style="--fc: var(--brand)">
+  <h2 class="field-title"><span>Τα τμήματά μου</span> <small>{{ my_classes|length }}</small></h2>
+  {% if my_classes %}
+  <div class="grid">
+    {% for c in my_classes %}
+    <a class="card subject-card class-card" href="{{ url_for('school.class_page', cid=c.id) }}">
+      <div class="sc-top"><span class="sc-icon">👥</span><div><h3>{{ c.name }}</h3><p class="muted small">{{ c.subject_name }}</p></div></div>
+      <div class="stats"><span><b>{{ c.n_students }}</b> μαθητές</span></div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Δεν έχεις ακόμη τμήματα. Άνοιξε ένα μάθημα από κάτω και δημιούργησε τμήμα από τη δεξιά στήλη.</p>
+  {% endif %}
+</section>
+
+{% if mine %}
+<section class="field" style="--fc: var(--accent)">
+  <h2 class="field-title"><span>★ Τα μαθήματά μου</span></h2>
+  <div class="grid">
+    {% for s in mine %}
+    <a class="card subject-card" href="{{ url_for('subject', sid=s.id) }}">
+      <div class="sc-top"><span class="sc-icon">★</span><h3>{{ s.name }}</h3></div>
+      <div class="stats"><span><b>{{ s.n_sections }}</b> ενότητες</span><span><b>{{ s.n_docs }}</b> έγγραφα</span></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="hero" style="padding-top:6px">
+  <h2 style="font-size:1.3rem">Όλα τα μαθήματα · Πανελλαδικές Γ΄ Λυκείου</h2>
+  <p>Διάλεξε μάθημα, ανέβασε την ύλη και βγάλε σημειώσεις, ύλη διαγωνίσματος, διαγωνίσματα
+     στη δομή των Πανελλαδικών και λύσεις.</p>
+</section>
+
+<div class="field-tabs" role="tablist">
+  <button data-f="all" class="on">Όλα</button>
+  {% for key, f, items in fields if key != 'koino' %}
+  <button data-f="{{ key }}" style="--fc: {{ f.color }}">{{ f.short }}</button>
+  {% endfor %}
+</div>
+
+{% for key, f, items in fields if key == 'koino' %}
+<section class="field koino" data-field="koino" style="--fc: {{ f.color }}">
+  <h2 class="field-title"><span>{{ f.name }}</span> <small>για όλες τις ομάδες</small></h2>
+  <div class="grid">{% for s, info in items %}{{ subject_card(s, info, key) }}{% endfor %}</div>
+</section>
+{% endfor %}
+
+<div class="fields">
+  {% for key, f, items in fields if key != 'koino' %}
+  <section class="field" data-field="{{ key }}" style="--fc: {{ f.color }}">
+    <h2 class="field-title"><span class="pill">{{ f.short }}</span> {{ f.name }}</h2>
+    {% for s, info in items %}{{ subject_card(s, info, key) }}{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+
+<section class="field others" data-field="others">
+  <h2 class="field-title">Άλλα μαθήματα</h2>
+  <div class="grid">
+    {% for s in others %}
+    <a class="card subject-card" href="{{ url_for('subject', sid=s.id) }}">
+      <div class="sc-top"><span class="sc-icon">📘</span><h3>{{ s.name }}</h3></div>
+      <p class="muted small">{{ s.grade or '' }}</p>
+      <div class="stats">
+        <span><b>{{ s.n_sections }}</b> ενότητες</span><span><b>{{ s.n_docs }}</b> έγγραφα</span>
+      </div>
+    </a>
+    {% endfor %}
+    <form class="card new-card" method="post" action="{{ url_for('create_subject') }}">
+      <h3>+ Άλλο μάθημα</h3>
+      <input name="name" placeholder="π.χ. Δίκτυα Υπολογιστών" required>
+      <input name="grade" placeholder="Τάξη, π.χ. Β΄ Λυκείου">
+      <button class="btn primary">Δημιουργία</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const tabs = document.querySelectorAll('.field-tabs button');
+  function pick(f) {
+    tabs.forEach(t => t.classList.toggle('on', t.dataset.f === f));
+    document.querySelectorAll('.fields .field').forEach(sec =>
+      sec.style.display = (f === 'all' || sec.dataset.field === f) ? '' : 'none');
+    document.querySelector('.fields').classList.toggle('single', f !== 'all');
+    try { localStorage.setItem('ylimou_field', f); } catch (e) {}
+  }
+  tabs.forEach(t => t.addEventListener('click', () => pick(t.dataset.f)));
+  let saved = 'all'; try { saved = localStorage.getItem('ylimou_field') || 'all'; } catch (e) {}
+  pick(saved);
+</script>
+{% endblock %}

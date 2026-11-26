@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Ενότητα{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('subject', sid=subject.id) }}">← {{ subject.name }}</a>
+<h1>Επεξεργασία ενότητας</h1>
+<form method="post" class="card stack">
+  <div class="row">
+    <label style="max-width:9rem">Κωδικός <input name="code" value="{{ sec.code }}"></label>
+    <label>Τίτλος <input name="title" value="{{ sec.title }}" required></label>
+    <label style="max-width:10rem">Επίπεδο
+      <select name="level">
+        {% for v, l in [(1,'Κεφάλαιο'),(2,'Ενότητα'),(3,'Υποενότητα'),(4,'Επίπεδο 4')] %}
+        <option value="{{ v }}" {{ 'selected' if sec.level == v }}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label>Κείμενο <textarea name="content" rows="24">{{ sec.content }}</textarea></label>
+  <button class="btn primary">Αποθήκευση</button>
+</form>
+{% endblock %}

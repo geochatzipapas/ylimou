@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Ειδοποιήσεις{% endblock %}
+{% block content %}
+<div class="page-head"><h1>🔔 Ειδοποιήσεις</h1>
+  {% if rows %}<a class="btn" href="?readall=1">Σήμανση όλων ως αναγνωσμένων</a>{% endif %}</div>
+<div class="card">
+  {% for n in rows %}
+  <a class="notif {{ 'unread' if not n.read }}" href="{{ url_for('school.notification_open', nid=n.id) }}">
+    <div><b>{{ n.title }}</b><div class="subtle">{{ n.body }}</div><div class="subtle">{{ n.created[:16] }}</div></div>
+  </a>
+  {% else %}<p class="muted">Δεν υπάρχουν ειδοποιήσεις.</p>{% endfor %}
+</div>
+{% endblock %}

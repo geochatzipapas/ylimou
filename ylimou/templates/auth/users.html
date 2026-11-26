@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Χρήστες{% endblock %}
+{% block content %}
+<h1>Χρήστες</h1>
+<p class="muted">Καθηγητές: {{ counts.get('teacher', 0) }} · Μαθητές: {{ counts.get('student', 0) }} · Γονείς: {{ counts.get('parent', 0) }}.
+  Μαθητές και γονείς προστίθενται από τη σελίδα κάθε τμήματος.</p>
+
+{% if created %}
+<div class="card creds">
+  <h2>Νέος λογαριασμός καθηγητή</h2>
+  <table><tr><th>Όνομα</th><th>Όνομα χρήστη</th><th>Προσωρινός κωδικός</th></tr>
+    <tr><td>{{ created.name }}</td><td><code>{{ created.username }}</code></td><td><code>{{ created.password }}</code></td></tr></table>
+  <p class="hint">Ο κωδικός εμφανίζεται μόνο τώρα. Θα ζητηθεί αλλαγή του στην πρώτη σύνδεση.</p>
+</div>
+{% endif %}
+
+<div class="layout">
+  <div class="card">
+    <h2>Καθηγητές</h2>
+    <table class="table">
+      <tr><th>Όνομα</th><th>Χρήστης</th><th>Τμήματα</th><th>Τελευταία σύνδεση</th><th></th></tr>
+      {% for t in teachers %}
+      <tr class="{{ '' if t.active else 'muted' }}">
+        <td>{{ t.full_name }}{% if t.is_admin %} <span class="badge">διαχειριστής</span>{% endif %}</td>
+        <td>{{ t.username }}</td><td>{{ t.n_classes }}</td><td class="small">{{ (t.last_login or '—')[:16] }}</td>
+        <td class="row-btns">
+          {% if t.id != current_user.id %}
+          <form method="post" action="{{ url_for('auth.user_reset', uid=t.id) }}" class="inline" data-confirm="Νέος προσωρινός κωδικός για {{ t.full_name }};"><button class="btn small">Κωδικός</button></form>
+          <form method="post" action="{{ url_for('auth.user_toggle', uid=t.id) }}" class="inline"><button class="btn small ghost">{{ 'Απενεργοποίηση' if t.active else 'Ενεργοποίηση' }}</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <form method="post" class="card stack">
+    <h2>+ Νέος καθηγητής</h2>
+    <label>Ονοματεπώνυμο <input name="full_name" required></label>
+    <label>Όνομα χρήστη <input name="username" placeholder="αυτόματα αν μείνει κενό"></label>
+    <label>Email <input name="email" type="email"></label>
+    <label class="check"><input type="checkbox" name="is_admin" value="1"> Διαχειριστής (ρυθμίσεις AI, χρήστες)</label>
+    <button class="btn primary">Δημιουργία</button>
+  </form>
+</div>
+{% endblock %}

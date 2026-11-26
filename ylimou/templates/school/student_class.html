@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ c.subject_name }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('school.student_home') }}">← Τα μαθήματά μου</a>
+<h1>📘 {{ c.subject_name }} <small class="muted">{{ c.name }}</small></h1>
+{% if c.slug == 'pliroforiki' %}<p><a class="btn primary" href="{{ url_for('glossa_editor') }}">💻 Editor ΓΛΩΣΣΑΣ</a></p>{% endif %}
+<div class="layout">
+  <div class="card">
+    <h2>📚 Υλικό</h2>
+    {% for d in docs %}
+    <a class="notif" href="{{ url_for('school.student_document', did=d.id) }}">
+      <div><span class="tag {{ d.kind }}">{{ KIND_LABELS[d.kind] }}</span> <b>{{ d.title }}</b><div class="subtle">{{ d.published[:10] }}</div></div></a>
+    {% else %}<p class="muted">Ο καθηγητής δεν έχει δημοσιεύσει ακόμη υλικό.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <h2>📝 Εργασίες</h2>
+    {% for a in assignments %}
+    <a class="notif" href="{{ url_for('school.student_assignment', aid=a.id) }}">
+      <div><b>{{ a.title }}</b>
+        <div class="subtle">{{ ('Παράδοση ' ~ a.due) if a.due else 'Χωρίς προθεσμία' }} ·
+          {% if a.grade is not none %}<span class="badge ok">Βαθμός {{ fmt(a.grade) }}/{{ fmt(a.max_grade) }}</span>
+          {% elif a.submitted %}<span class="badge ok">Υποβλήθηκε</span>
+          {% elif a.due and a.due < today %}<span class="badge">Έληξε</span>
+          {% else %}<span class="badge">Εκκρεμεί</span>{% endif %}</div></div></a>
+    {% else %}<p class="muted">Δεν υπάρχουν εργασίες.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}
