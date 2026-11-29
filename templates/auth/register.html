@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Νέος λογαριασμός μαθητή{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <form method="post" class="card stack auth-card">
+    <h1>Νέος λογαριασμός μαθητή</h1>
+    {% if next and next.startswith('/join') %}<p class="flash">Μετά τη δημιουργία του λογαριασμού θα γραφτείς στο τμήμα που σκάναρες.</p>{% endif %}
+    <label>Ονοματεπώνυμο <input name="full_name" value="{{ request.form.full_name }}" placeholder="π.χ. Μαρία Παπαδοπούλου" required autofocus></label>
+    <label>Όνομα χρήστη <input name="username" value="{{ request.form.username }}" autocapitalize="off" autocomplete="username" placeholder="π.χ. maria.p" required></label>
+    <label>Email (προαιρετικό) <input name="email" type="email" value="{{ request.form.email }}"></label>
+    <label>Κωδικός (τουλάχιστον 6 χαρακτήρες) <input name="password" type="password" minlength="6" autocomplete="new-password" required></label>
+    <label>Επανάληψη κωδικού <input name="password2" type="password" minlength="6" autocomplete="new-password" required></label>
+    <button class="btn primary big">Δημιουργία λογαριασμού</button>
+    <p class="hint">Έχεις ήδη λογαριασμό; <a href="{{ url_for('auth.login', next=next or None) }}">Σύνδεση</a></p>
+  </form>
+</div>
+{% endblock %}

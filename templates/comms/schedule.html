@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Πρόγραμμα · {{ c.name }}{% endblock %}
+{% block content %}
+{% include "school/_class_head.html" %}
+<div class="layout">
+  <div class="card">
+    <h2>🕒 Εβδομαδιαίο πρόγραμμα τμήματος</h2>
+    {% set deletable = true %}{% include "comms/_week.html" %}
+    <p class="hint">Οι μαθητές και οι γονείς βλέπουν το πρόγραμμα στο «Πρόγραμμα». Το συνολικό σου πρόγραμμα: <a href="{{ url_for('comms.week') }}">όλα τα τμήματα</a>.</p>
+  </div>
+  <form method="post" class="card stack">
+    <h2>+ Προσθήκη ώρας</h2>
+    <div class="daypick">{% for d in DAYS %}<label><input type="checkbox" name="weekday" value="{{ loop.index0 }}"><span>{{ d[:3] }}</span></label>{% endfor %}</div>
+    <div class="row">
+      <label>Από <input type="time" name="start" required value="17:00"></label>
+      <label>Έως <input type="time" name="end" required value="18:30"></label>
+    </div>
+    <label>Αίθουσα <input name="room" placeholder="π.χ. Αίθουσα 2 / Online"></label>
+    <button class="btn primary">Προσθήκη</button>
+  </form>
+</div>
+{% endblock %}

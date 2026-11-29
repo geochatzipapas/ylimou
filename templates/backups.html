@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Αντίγραφα ασφαλείας{% endblock %}
+{% block content %}
+<div class="page-head"><h1>💾 Αντίγραφα ασφαλείας</h1>
+  <div class="head-actions">
+    <form method="post" action="{{ url_for('backup_now') }}" class="inline"><button class="btn">Αντίγραφο βάσης τώρα</button></form>
+    <a class="btn primary" href="{{ url_for('backup_full') }}">⬇ Πλήρες αντίγραφο (βάση + αρχεία)</a>
+  </div></div>
+<div class="card">
+  <p>Η εφαρμογή κρατά <b>αυτόματα ένα αντίγραφο της βάσης κάθε μέρα</b> (τα 14 πιο πρόσφατα) στον φάκελο
+    <code>{{ data_dir }}/backups</code>. Για προστασία από βλάβη του δίσκου, κατέβαζε κάθε εβδομάδα το
+    «Πλήρες αντίγραφο» και κράτα το σε άλλο σημείο (USB, cloud).</p>
+  <p class="hint">Επαναφορά: σταμάτησε την εφαρμογή και αντικατέστησε το <code>ylimou.db</code> με το αντίγραφο
+    (μετονομασμένο σε <code>ylimou.db</code>). Για πλήρες αντίγραφο, αποσυμπίεσε το zip στον φάκελο δεδομένων.</p>
+</div>
+<div class="card">
+  <h2>Αντίγραφα</h2>
+  <div class="table-wrap"><table class="table">
+    <tr><th>Αρχείο</th><th>Ημερομηνία</th><th class="num">Μέγεθος</th><th></th></tr>
+    {% for b in backups %}
+    <tr><td>{{ b.name }}</td><td>{{ b.time }}</td><td class="num">{{ (b.size / 1048576)|round(1) }} MB</td>
+        <td class="row-btns"><a class="btn small" href="{{ url_for('backup_file', name=b.name) }}">⬇ Λήψη</a></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Δεν υπάρχουν ακόμη αντίγραφα. Το πρώτο αυτόματο δημιουργείται ένα λεπτό μετά την εκκίνηση.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

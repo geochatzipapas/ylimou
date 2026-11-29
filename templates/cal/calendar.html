@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Ημερολόγιο{% endblock %}
+{% block content %}
+{% if kids|length > 1 %}
+<nav class="tabs">{% for k in kids %}<a href="{{ url_for('cal.calendar', child=k.id, m=first.strftime('%Y-%m')) }}" class="{{ 'on' if child and k.id == child.id }}">🎒 {{ k.full_name }}</a>{% endfor %}</nav>
+{% endif %}
+<div class="page-head">
+  <h1>📅 Ημερολόγιο{% if child %} <small class="muted">{{ child.full_name }}</small>{% endif %}</h1>
+  <div class="cal-nav">
+    <a class="btn small" href="{{ url_for('cal.calendar', m=prev_m, child=child.id if child else none) }}">‹</a>
+    <b>{{ MONTH }} {{ first.year }}</b>
+    <a class="btn small" href="{{ url_for('cal.calendar', m=next_m, child=child.id if child else none) }}">›</a>
+    <a class="btn small ghost" href="{{ url_for('cal.calendar', child=child.id if child else none) }}">Σήμερα</a>
+  </div>
+</div>
+<div class="legend small">{% for k, i in KIND_ICON.items() %}<span class="ev k-{{ k|replace(' ', '-') }}">{{ i }} {{ k }}</span>{% endfor %}
+  <span class="muted">· ⚠ = {{ OVERLOAD }}+ διαγωνίσματα/τεστ την ίδια εβδομάδα για κάποιον μαθητή</span></div>
+
+<div class="card cal-card">
+  <div class="cal">
+    {% for d in DAYS %}<div class="cal-h">{{ d }}</div>{% endfor %}
+    {% for w in weeks %}
+      {% for d in w.days %}
+      <div class="cal-d {{ 'out' if d.month != first.month }} {{ 'today' if d == today }} {{ 'warn' if w.warn }}">
+        <span class="cal-n">{{ d.day }}{% if loop.first and w.warn %} <span class="warn-badge" title="{% for n, c in w.warn %}{{ n }}: {{ c }}&#10;{% endfor %}">⚠</span>{% endif %}</span>
+        {% for e in by_day.get(d, []) %}
+          {% if e.link %}<a{% else %}<span{% endif %} class="ev k-{{ e.kind|replace(' ', '-') }}" {% if e.link %}href="{{ e.link }}"{% endif %} title="{{ e.kind }} · {{ e.subject }} · {{ e.class_name }}: {{ e.title }}">{{ e.icon }} <b>{{ e.subject }}</b> {{ e.title }}{% if e.link %}</a>{% else %}</span>{% endif %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+  {% set warns = weeks|selectattr('warn')|list %}
+  {% if warns %}<div class="warn-list">{% for w in warns %}
+    <div class="flash error">⚠ Εβδομάδα {{ w.start.strftime('%d/%m') }}: {% for n, c in w.warn %}{{ n }} ({{ c }}){{ ', ' if not loop.last }}{% endfor %}</div>{% endfor %}</div>{% endif %}
+</div>
+
+<div class="layout">
+  <div class="card">
+    <h2>Επόμενες 30 ημέρες</h2>
+    {% for e in upcoming %}
+    <div class="agenda">
+      <span class="ag-date"><b>{{ e.date.day }}</b>{{ DAYS[e.date.weekday()] }}</span>
+      <span class="ev k-{{ e.kind|replace(' ', '-') }}">{{ e.icon }} {{ e.kind }}</span>
+      <span>{% if e.link %}<a href="{{ e.link }}">{% endif %}<b>{{ e.subject }}</b> – {{ e.title }}{% if e.link %}</a>{% endif %}<br><span class="muted small">{{ e.class_name }}</span></span>
+    </div>
+    {% else %}<p class="muted">Τίποτα προγραμματισμένο τον επόμενο μήνα.</p>{% endfor %}
+  </div>
+  <div class="stack">
+    {% if role == 'teacher' and my_classes %}
+    <form method="post" class="card stack">
+      <h2>+ Προγραμματισμός</h2>
+      <label>Τμήμα <select name="class_id">{% for c in my_classes %}<option value="{{ c.id }}">{{ c.subject_name }} · {{ c.name }}</option>{% endfor %}</select></label>
+      <label>Τίτλος <input name="title" required placeholder="π.χ. Διαγώνισμα Κεφ. 3"></label>
+      <div class="row"><label>Ημ/νία <input type="date" name="date" required></label>
+        <label>Είδος <select name="kind"><option>διαγώνισμα</option><option>τεστ</option><option>προφορικό</option></select></label></div>
+      <label class="check"><input type="checkbox" name="notify" value="1" checked> Ειδοποίηση σε μαθητές και γονείς</label>
+      <p class="hint">Μπαίνει και ως στήλη στο βαθμολόγιο. Αν η εβδομάδα είναι ήδη φορτωμένη για κάποιους μαθητές, θα δεις προειδοποίηση.</p>
+      <button class="btn primary">Προσθήκη</button>
+    </form>
+    {% endif %}
+    <div class="card stack" id="sync">
+      <h2>📲 Στο ημερολόγιο του κινητού</h2>
+      <p class="small">Τα διαγωνίσματα εμφανίζονται αυτόματα στο Google Calendar, στο ημερολόγιο του iPhone ή στο Outlook, με υπενθύμιση την προηγούμενη μέρα.</p>
+      {% if ics_url %}
+        <input readonly value="{{ ics_url }}" onclick="this.select()" class="mono small">
+        <div class="row-btns">
+          <a class="btn primary" href="{{ ics_url|replace('https://', 'webcal://')|replace('http://', 'webcal://') }}">Προσθήκη (iPhone / Mac)</a>
+          <button class="btn" type="button" onclick="navigator.clipboard.writeText('{{ ics_url }}').then(() => this.textContent = '✓ Αντιγράφηκε')">Αντιγραφή συνδέσμου</button>
+        </div>
+        <details class="mini"><summary>Google Calendar (Android)</summary>
+          <p class="small">Από υπολογιστή: calendar.google.com → «Άλλα ημερολόγια» <b>+</b> → «Από URL» → επικόλλησε τον σύνδεσμο. Εμφανίζεται μετά και στο κινητό. Χρειάζεται η εφαρμογή να είναι online (όχι μόνο στο τοπικό δίκτυο).</p></details>
+        <form method="post" action="{{ url_for('cal.ics_link') }}" data-confirm="Νέος σύνδεσμος; Ο παλιός θα σταματήσει να λειτουργεί."><button class="link">Νέος σύνδεσμος</button></form>
+      {% else %}
+        <form method="post" action="{{ url_for('cal.ics_link') }}"><button class="btn primary">Δημιουργία συνδέσμου</button></form>
+      {% endif %}
+      <p class="hint">Ο σύνδεσμος είναι προσωπικός: όποιος τον έχει βλέπει τα διαγωνίσματα (όχι βαθμούς). Μην τον δημοσιεύεις.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

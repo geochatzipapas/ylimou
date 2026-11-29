@@ -1,0 +1,7 @@
+{% for a in anns %}
+<div class="ann {{ 'pinned' if a.pinned }}">
+  <div class="ann-head"><b>{% if a.pinned %}📌 {% endif %}{{ a.title }}</b>
+    <span class="muted small">{{ a.subject_name ~ ' · ' if a.subject_name and show_subject else '' }}{{ a.created[:16].replace('T', ' ') }}</span></div>
+  {% if a.body %}<div class="ann-body">{{ a.body | md }}</div>{% endif %}
+</div>
+{% endfor %}

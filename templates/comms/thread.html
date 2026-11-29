@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t.subject }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('comms.threads') }}">← Μηνύματα</a>
+<div class="page-head"><h1>{{ t.subject }} <small class="muted">{{ t.teacher_name }} ↔ {{ t.parent_name }}{% if t.student_name %} · για: {{ t.student_name }}{% endif %}</small></h1>
+  {% if current_user.role == 'teacher' %}<a class="btn" href="{{ url_for('meet.index', kind='parent') }}">🎥 Ραντεβού με βιντεοκλήση</a>{% endif %}</div>
+<div class="card chat">
+  {% for m in msgs %}
+  <div class="bubble {{ 'me' if m.sender_id == current_user.id else '' }}">
+    <div class="small muted">{{ m.sender or '—' }} · {{ m.created[:16] }}</div>
+    <div>{{ m.body | md }}</div>
+  </div>
+  {% endfor %}
+  <form method="post" class="stack" id="end">
+    <textarea name="body" rows="3" required placeholder="Απάντηση…"></textarea>
+    <button class="btn primary">Αποστολή</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Πρόγραμμα{% endblock %}
+{% block content %}
+{% if kids|length > 1 %}
+<nav class="tabs">{% for k in kids %}<a href="{{ url_for('comms.week', child=k.id) }}" class="{{ 'on' if child and k.id == child.id }}">🎒 {{ k.full_name }}</a>{% endfor %}</nav>
+{% endif %}
+<h1>🕒 Εβδομαδιαίο πρόγραμμα{% if child %} <small class="muted">{{ child.full_name }}</small>{% endif %}</h1>
+<div class="card">
+  {% if slots %}{% set show_teacher = current_user.role != 'teacher' %}{% include "comms/_week.html" %}
+  {% else %}<p class="muted">Δεν υπάρχει ακόμη πρόγραμμα.{% if current_user.role == 'teacher' %} Πρόσθεσε ώρες από κάθε τμήμα → καρτέλα «🕒 Πρόγραμμα».{% endif %}</p>{% endif %}
+</div>
+{% endblock %}

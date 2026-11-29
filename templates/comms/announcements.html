@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Ανακοινώσεις · {{ c.name }}{% endblock %}
+{% block content %}
+{% include "school/_class_head.html" %}
+<div class="layout">
+  <div class="card">
+    <h2>📣 Ανακοινώσεις</h2>
+    {% for a in items %}
+    <div class="ann {{ 'pinned' if a.pinned }}">
+      <div class="ann-head"><b>{% if a.pinned %}📌 {% endif %}{{ a.title }}</b>
+        <span class="badge">{{ AUDIENCE[a.audience] }}</span>
+        <span class="muted small">{{ a.created[:16] }}</span>
+        <form method="post" class="inline-actions">
+          <button class="link" name="pin" value="{{ a.id }}">{{ 'Ξεκαρφίτσωμα' if a.pinned else 'Καρφίτσωμα' }}</button>
+          <button class="link danger" name="delete" value="{{ a.id }}" onclick="return confirm('Διαγραφή;')">Διαγραφή</button></form></div>
+      {% if a.body %}<div class="ann-body">{{ a.body | md }}</div>{% endif %}
+    </div>
+    {% else %}<p class="muted">Δεν υπάρχουν ανακοινώσεις.</p>{% endfor %}
+  </div>
+  <form method="post" class="card stack">
+    <h2>+ Νέα ανακοίνωση</h2>
+    <label>Τίτλος <input name="title" required placeholder="π.χ. Αλλαγή ώρας την Πέμπτη"></label>
+    <label>Κείμενο <textarea name="body" rows="5"></textarea></label>
+    <label>Προς
+      <select name="audience">{% for k, v in AUDIENCE.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="pinned" value="1"> Καρφιτσωμένη (μένει πρώτη)</label>
+    <label class="check"><input type="checkbox" name="email" value="1"> Αποστολή και με email (όσοι έχουν δηλώσει email)</label>
+    <button class="btn primary">📣 Δημοσίευση</button>
+  </form>
+</div>
+{% endblock %}

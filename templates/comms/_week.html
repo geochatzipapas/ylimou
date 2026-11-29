@@ -1,0 +1,15 @@
+<div class="week">
+  {% for d in days %}
+  <div class="day {{ 'today' if d.today }}">
+    <h3>{{ d.name }}{% if d.today %} <span class="badge ok">σήμερα</span>{% endif %}</h3>
+    {% for s in d.slots %}
+    <div class="slot">
+      <b>{{ s.start }}–{{ s.end }}</b>
+      <span>{{ s.subject_name }}</span>
+      <span class="muted small">{{ s.class_name }}{% if s.room %} · 📍 {{ s.room }}{% endif %}{% if show_teacher and s.teacher_name %} · {{ s.teacher_name }}{% endif %}</span>
+      {% if deletable %}<form method="post" class="slot-del"><button class="link danger" name="delete" value="{{ s.id }}" title="Διαγραφή">✕</button></form>{% endif %}
+    </div>
+    {% else %}<p class="muted small">—</p>{% endfor %}
+  </div>
+  {% endfor %}
+</div>

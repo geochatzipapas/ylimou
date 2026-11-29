@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Δίδακτρα · {{ child.full_name }}{% endblock %}
+{% block content %}
+{% if kids|length > 1 %}<nav class="tabs">{% for k in kids %}<a href="{{ url_for('fin.parent_fees', sid=k.id) }}" class="{{ 'on' if k.id == child.id }}">🎒 {{ k.full_name }}</a>{% endfor %}</nav>{% endif %}
+<a class="crumb" href="{{ url_for('school.parent_child', sid=child.id) }}">← {{ child.full_name }}</a>
+<h1>💶 Δίδακτρα <small class="muted">{{ child.full_name }}</small></h1>
+{% include "fin/_ledger.html" %}
+{% if fees %}<div class="card"><h2>Μηνιαία δίδακτρα</h2>
+  {% for f in fees if f.fee %}<div class="row-line"><span>{{ f.subject_name }} <span class="muted small">{{ f.name }}</span></span><b>{{ money(f.fee) }}</b></div>{% endfor %}</div>{% endif %}
+<div class="layout">
+  <div class="card"><h2>Πληρωμές</h2>
+    {% for p in payments %}<div class="row-line"><span>{{ p.paid_on }} · {{ p.method }} <a href="{{ url_for('fin.parent_receipt', pid=p.id) }}" target="_blank">απόδειξη αρ. {{ p.receipt_no }}</a></span><b>{{ money(p.amount) }}</b></div>
+    {% else %}<p class="muted">Καμία πληρωμή ακόμη.</p>{% endfor %}</div>
+  <div class="card"><h2>Χρεώσεις</h2>
+    {% for c in charges %}<div class="row-line"><span>{{ c.title }}{% if c.due %} <span class="muted small">· έως {{ c.due }}</span>{% endif %}</span><b>{{ money(c.amount) }}</b></div>
+    {% else %}<p class="muted">Καμία χρέωση.</p>{% endfor %}</div>
+</div>
+{% endblock %}

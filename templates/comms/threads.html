@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Μηνύματα{% endblock %}
+{% block content %}
+<h1>✉️ Μηνύματα</h1>
+<div class="layout">
+  <div class="card">
+    {% for t in threads %}
+    <a class="notif {{ 'unread' if t.unread }}" href="{{ url_for('comms.thread', tid=t.id) }}">
+      <div><b>{{ t.subject }}</b> {% if t.unread %}<span class="badge">{{ t.unread }} νέα</span>{% endif %}
+        <div class="subtle">{{ t.teacher_name if current_user.role == 'parent' else t.parent_name }}{% if t.student_name %} · για: {{ t.student_name }}{% endif %} · {{ t.updated[:16] }}</div>
+        <div class="small muted">{{ (t.last or '')[:120] }}</div></div></a>
+    {% else %}<p class="muted">Δεν υπάρχουν συζητήσεις.</p>{% endfor %}
+  </div>
+  <form method="post" action="{{ url_for('comms.thread_new') }}" class="card stack">
+    <h2>+ Νέο μήνυμα</h2>
+    {% if contacts %}
+    <label>Προς
+      <select name="to" required>
+        {% for t, p, s, label in contacts %}<option value="{{ t }}:{{ p }}:{{ s }}" {{ 'selected' if pre == s }}>{{ label }}</option>{% endfor %}
+      </select></label>
+    <label>Θέμα <input name="subject" placeholder="π.χ. Πρόοδος στο μάθημα"></label>
+    <label>Μήνυμα <textarea name="body" rows="6" required></textarea></label>
+    <button class="btn primary">Αποστολή</button>
+    {% else %}<p class="muted">{% if current_user.role == 'parent' %}Δεν υπάρχει καθηγητής συνδεδεμένος με το παιδί σου ακόμη.{% else %}Δεν υπάρχουν γονείς συνδεδεμένοι με μαθητές των τμημάτων σου. Πρόσθεσε γονέα από την καρτέλα «Μαθητές».{% endif %}</p>{% endif %}
+  </form>
+</div>
+{% endblock %}

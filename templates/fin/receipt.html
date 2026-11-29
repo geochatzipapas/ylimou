@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><title>Απόδειξη {{ p.receipt_no }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #f3f4f6; margin: 0; padding: 24px; }
+  .r { max-width: 620px; margin: 0 auto; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 28px 32px; }
+  h1 { margin: 0; font-size: 1.35rem; } .top { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #2f5d50; padding-bottom: 10px; margin-bottom: 16px; }
+  .no { text-align: right; } .no b { font-size: 1.2rem; } table { width: 100%; border-collapse: collapse; }
+  td { padding: 7px 0; border-bottom: 1px solid #e5e7eb; } td:first-child { color: #6b7280; width: 42%; }
+  .amt { font-size: 1.6rem; font-weight: 700; color: #2f5d50; } .foot { margin-top: 26px; display: flex; justify-content: space-between; gap: 20px; }
+  .sign { border-top: 1px solid #9ca3af; padding-top: 4px; width: 45%; text-align: center; color: #6b7280; font-size: .85rem; margin-top: 40px; }
+  .note { margin-top: 16px; font-size: .78rem; color: #6b7280; } .btns { text-align: center; margin: 16px; }
+  button { font: inherit; padding: 8px 18px; border-radius: 8px; border: 0; background: #2f5d50; color: #fff; cursor: pointer; }
+  @media print { body { background: #fff; padding: 0; } .r { border: 0; } .btns { display: none; } }
+</style></head>
+<body>
+<div class="btns"><button onclick="print()">🖨 Εκτύπωση / PDF</button></div>
+<div class="r">
+  <div class="top"><div><h1>{{ s.school_name or 'Φροντιστήριο' }}</h1><div>Απόδειξη είσπραξης διδάκτρων</div></div>
+    <div class="no">Αρ. <b>{{ p.receipt_no }}</b><br>{{ p.paid_on }}</div></div>
+  <table>
+    <tr><td>Μαθητής/τρια</td><td><b>{{ p.student_name }}</b></td></tr>
+    {% if parents %}<tr><td>Γονέας / κηδεμόνας</td><td>{{ parents|map(attribute='full_name')|join(', ') }}</td></tr>{% endif %}
+    <tr><td>Ποσό</td><td class="amt">{{ money(p.amount) }}</td></tr>
+    <tr><td>Τρόπος πληρωμής</td><td>{{ p.method }}</td></tr>
+    {% if p.note %}<tr><td>Αιτιολογία</td><td>{{ p.note }}</td></tr>{% endif %}
+    <tr><td>Υπόλοιπο μετά από όλες τις πληρωμές</td><td>{{ money(b.balance if b.balance > 0 else 0) }}</td></tr>
+  </table>
+  <div class="foot"><div class="sign">Ο/Η εισπράξας/ασα{% if p.cashier %}<br>{{ p.cashier }}{% endif %}</div><div class="sign">Ο/Η καταβάλλων/ουσα</div></div>
+  <div class="note">Εσωτερικό παραστατικό του φροντιστηρίου για την καταγραφή της πληρωμής. Δεν αντικαθιστά τη νόμιμη απόδειξη παροχής υπηρεσιών (myDATA / ΑΑΔΕ).</div>
+</div>
+</body></html>

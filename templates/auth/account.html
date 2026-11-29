@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Ο λογαριασμός μου{% endblock %}
+{% block content %}
+<h1>Ο λογαριασμός μου</h1>
+<div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr))">
+  <form method="post" class="card stack">
+    <input type="hidden" name="form" value="profile">
+    <h2>Στοιχεία</h2>
+    <p class="muted small">{{ ROLE_LABELS[current_user.role] }} · όνομα χρήστη: <b>{{ current_user.username }}</b></p>
+    <label>Ονοματεπώνυμο <input name="full_name" value="{{ current_user.full_name }}"></label>
+    <label>Email {% if current_user.role == 'parent' %}<small>(για ειδοποιήσεις απουσιών/βαθμών)</small>{% endif %}
+      <input name="email" type="email" value="{{ current_user.email or '' }}"></label>
+    <label>Τηλέφωνο <input name="phone" value="{{ current_user.phone or '' }}"></label>
+    <button class="btn primary">Αποθήκευση</button>
+  </form>
+  <form method="post" class="card stack">
+    <input type="hidden" name="form" value="password">
+    <h2>Αλλαγή κωδικού</h2>
+    {% if current_user.must_change %}<div class="flash error">Ο κωδικός σου είναι προσωρινός: όρισε δικό σου.</div>{% endif %}
+    <label>Τρέχων κωδικός <input name="current" type="password" autocomplete="current-password" required></label>
+    <label>Νέος κωδικός <input name="new" type="password" minlength="6" autocomplete="new-password" required></label>
+    <label>Επανάληψη <input name="new2" type="password" minlength="6" autocomplete="new-password" required></label>
+    <button class="btn primary">Αλλαγή κωδικού</button>
+  </form>
+  <div class="card stack" id="app">
+    <h2>📲 Εφαρμογή & ειδοποιήσεις</h2>
+    <p class="small">Βάλε το ΎληΜου στην αρχική οθόνη του κινητού σαν κανονική εφαρμογή και λάβε ειδοποιήσεις για
+      {% if current_user.role == 'student' %}νέα τεστ, βαθμούς, ανακοινώσεις{% elif current_user.role == 'parent' %}απουσίες, βαθμούς, μηνύματα, ανακοινώσεις{% else %}μηνύματα γονέων και τεστ προς διόρθωση{% endif %}.</p>
+    <button class="btn" data-install hidden onclick="installApp()">⬇ Εγκατάσταση εφαρμογής</button>
+    <details class="mini" id="ios-help"><summary>iPhone / iPad: πώς την εγκαθιστώ;</summary>
+      <p class="small">Άνοιξε τη σελίδα στο <b>Safari</b> → κουμπί <b>Κοινοποίηση</b> (τετράγωνο με βέλος) → <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>. Μετά άνοιξε το ΎληΜου από το εικονίδιο και ενεργοποίησε εδώ τις ειδοποιήσεις (χρειάζεται iOS 16.4 ή νεότερο).</p></details>
+    <div id="push-box">
+      <p id="push-state" class="small muted">Έλεγχος…</p>
+      <div class="row-btns">
+        <button class="btn primary" id="push-on" hidden>🔔 Ενεργοποίηση ειδοποιήσεων σε αυτή τη συσκευή</button>
+        <button class="btn" id="push-test" hidden>Δοκιμή</button>
+        <button class="btn ghost" id="push-off" hidden>Απενεργοποίηση</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  async function installApp() { const p = window.__installPrompt; if (!p) return; p.prompt(); await p.userChoice; window.__installPrompt = null;
+    document.querySelectorAll('[data-install]').forEach(b => b.hidden = true); }
+  (async () => {
+    const st = document.getElementById('push-state'), on = document.getElementById('push-on'),
+          off = document.getElementById('push-off'), test = document.getElementById('push-test');
+    const show = (msg, sub) => { st.textContent = msg; on.hidden = sub !== false; off.hidden = test.hidden = sub !== true; };
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (!window.isSecureContext) return show('Οι ειδοποιήσεις στο κινητό χρειάζονται ασφαλή σύνδεση (https). Θα λειτουργήσουν όταν το φροντιστήριο ανεβάσει την εφαρμογή online με https.', null);
+    if (!('serviceWorker' in navigator) || !('PushManager' in window))
+      return show(ios && !standalone ? 'Στο iPhone πρόσθεσε πρώτα την εφαρμογή στην οθόνη Αφετηρίας (δες παραπάνω) και άνοιξέ την από εκεί.' : 'Αυτός ο browser δεν υποστηρίζει ειδοποιήσεις.', null);
+    {% if not push_available %}return show('Οι ειδοποιήσεις push δεν είναι διαθέσιμες στον server (λείπει η βιβλιοθήκη cryptography).', null);{% endif %}
+    const reg = await navigator.serviceWorker.register('/sw.js', {scope: '/'});
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (Notification.permission === 'denied') return show('Οι ειδοποιήσεις είναι μπλοκαρισμένες για αυτή τη σελίδα. Επίτρεψέ τες από τις ρυθμίσεις του browser (εικονίδιο κλειδαριάς δίπλα στη διεύθυνση).', null);
+    if (sub) { await fetch('/push/subscribe', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(sub)});
+               show('✓ Οι ειδοποιήσεις είναι ενεργές σε αυτή τη συσκευή.', true); }
+    else show('Οι ειδοποιήσεις δεν είναι ενεργές σε αυτή τη συσκευή.', false);
+    const toKey = b => { const s = atob((b + '='.repeat((4 - b.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+                         return Uint8Array.from([...s].map(c => c.charCodeAt(0))); };
+    on.onclick = async () => {
+      try {
+        if (await Notification.requestPermission() !== 'granted') return show('Δεν δόθηκε άδεια για ειδοποιήσεις.', false);
+        const k = await (await fetch('/push/key')).json();
+        if (!k.ok) return show(k.error, null);
+        sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: toKey(k.key)});
+        await fetch('/push/subscribe', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(sub)});
+        show('✓ Οι ειδοποιήσεις είναι ενεργές σε αυτή τη συσκευή.', true);
+      } catch (e) { show('Δεν ήταν δυνατή η ενεργοποίηση: ' + e.message, false); }
+    };
+    off.onclick = async () => { if (sub) { await fetch('/push/unsubscribe', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({endpoint: sub.endpoint})}); await sub.unsubscribe(); sub = null; }
+                                show('Οι ειδοποιήσεις απενεργοποιήθηκαν σε αυτή τη συσκευή.', false); };
+    test.onclick = async () => { const r = await (await fetch('/push/test', {method: 'POST'})).json();
+                                 st.textContent = `Στάλθηκε δοκιμαστική ειδοποίηση σε ${r.devices} συσκευή(ές).`; };
+  })();
+</script>
+{% endblock %}

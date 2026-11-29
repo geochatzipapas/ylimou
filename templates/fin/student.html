@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Οικονομικά · {{ st.full_name }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('fin.index') }}">← Οικονομικά</a>
+<div class="page-head"><h1>💶 {{ st.full_name }} <a class="btn small ghost" href="{{ url_for('gdpr.student', sid=st.id) }}">🔒 Δεδομένα</a></h1>
+  <form method="post"><input type="hidden" name="act" value="remind"><button class="btn" {{ 'disabled' if b.balance <= 0 or not parents }}>📨 Υπενθύμιση στους γονείς</button></form></div>
+{% if new_receipt %}<div class="flash ok">✓ Η πληρωμή καταχωρίστηκε. <a href="{{ url_for('fin.receipt', pid=new_receipt) }}" target="_blank">🖨 Εκτύπωση απόδειξης</a></div>{% endif %}
+{% include "fin/_ledger.html" %}
+<div class="layout">
+  <div class="stack">
+    <div class="card"><h2>Πληρωμές</h2>
+      <div class="table-wrap"><table class="table">
+        <tr><th>Ημ/νία</th><th>Αρ.</th><th>Τρόπος</th><th class="num">Ποσό</th><th></th></tr>
+        {% for p in payments %}
+        <tr><td>{{ p.paid_on }}</td><td>{{ p.receipt_no }}</td><td class="small">{{ p.method }}{% if p.note %}<br><span class="muted">{{ p.note }}</span>{% endif %}</td>
+          <td class="num"><b>{{ money(p.amount) }}</b></td>
+          <td class="row-btns"><a class="btn small" href="{{ url_for('fin.receipt', pid=p.id) }}" target="_blank">🖨</a>
+            <form method="post" class="inline" data-confirm="Διαγραφή πληρωμής {{ money(p.amount) }};"><input type="hidden" name="act" value="del_payment"><input type="hidden" name="id" value="{{ p.id }}"><button class="link danger">✕</button></form></td></tr>
+        {% else %}<tr><td colspan="5" class="muted">Καμία πληρωμή.</td></tr>{% endfor %}
+      </table></div></div>
+    <div class="card"><h2>Χρεώσεις</h2>
+      <div class="table-wrap"><table class="table">
+        <tr><th>Περιγραφή</th><th>Προθεσμία</th><th class="num">Ποσό</th><th></th></tr>
+        {% for c in charges %}
+        <tr><td>{{ c.title }}</td><td class="small">{{ c.due or '—' }}</td><td class="num">{{ money(c.amount) }}</td>
+          <td><form method="post" class="inline" data-confirm="Διαγραφή χρέωσης;"><input type="hidden" name="act" value="del_charge"><input type="hidden" name="id" value="{{ c.id }}"><button class="link danger">✕</button></form></td></tr>
+        {% else %}<tr><td colspan="4" class="muted">Καμία χρέωση.</td></tr>{% endfor %}
+      </table></div></div>
+  </div>
+  <div class="stack">
+    <form method="post" class="card stack">
+      <input type="hidden" name="act" value="payment">
+      <h2>+ Πληρωμή</h2>
+      <div class="row"><label>Ποσό (€) <input name="amount" inputmode="decimal" required value="{{ ('%.2f'|format(b.balance)).replace('.', ',') if b.balance > 0 else '' }}"></label>
+        <label>Ημ/νία <input type="date" name="paid_on" value="{{ today }}"></label></div>
+      <label>Τρόπος <select name="method">{% for m in METHODS %}<option>{{ m }}</option>{% endfor %}</select></label>
+      <label>Σημείωση <input name="note" placeholder="π.χ. Νοέμβριος + Δεκέμβριος"></label>
+      <button class="btn primary">Καταχώριση πληρωμής</button>
+    </form>
+    <form method="post" class="card stack">
+      <input type="hidden" name="act" value="charge">
+      <h2>+ Έκτακτη χρέωση</h2>
+      <label>Περιγραφή <input name="title" placeholder="π.χ. Βιβλία, εγγραφή, ιδιαίτερο μάθημα" required></label>
+      <div class="row"><label>Ποσό (€) <input name="amount" inputmode="decimal" required></label>
+        <label>Προθεσμία <input type="date" name="due"></label></div>
+      <button class="btn">Προσθήκη χρέωσης</button>
+    </form>
+    {% if fees %}
+    <form method="post" class="card stack">
+      <input type="hidden" name="act" value="fees">
+      <h2>Μηνιαίο ποσό μαθητή</h2>
+      <p class="hint">Κενό = το ποσό του τμήματος. Γράψε άλλο ποσό για έκπτωση (π.χ. αδέρφια) ή 0 για δωρεάν.</p>
+      {% for f in fees %}<label>{{ f.subject_name }} · {{ f.name }} <span class="muted small">(τμήμα: {{ money(f.class_fee) if f.class_fee else '—' }})</span>
+        <input name="fee_{{ f.id }}" value="{{ '%g'|format(f.own_fee) if f.own_fee is not none else '' }}" inputmode="decimal"></label>{% endfor %}
+      <button class="btn">Αποθήκευση</button>
+    </form>
+    {% endif %}
+    <div class="card"><h2>Γονείς</h2>
+      {% for p in parents %}<div>👤 {{ p.full_name }} {% if p.email %}<span class="muted small">✉ {{ p.email }}</span>{% else %}<span class="muted small">(χωρίς email – μόνο ειδοποίηση στην εφαρμογή)</span>{% endif %}</div>
+      {% else %}<p class="muted">Δεν έχει συνδεθεί γονέας. Πρόσθεσέ τον από το τμήμα → Μαθητές.</p>{% endfor %}</div>
+  </div>
+</div>
+{% endblock %}

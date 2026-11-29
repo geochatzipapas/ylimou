@@ -1,0 +1,8 @@
+# Ο Caddy παίρνει αυτόματα πιστοποιητικό HTTPS (Let's Encrypt) για το domain σου.
+{$DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy app:5000
+}

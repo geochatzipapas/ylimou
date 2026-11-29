@@ -1,0 +1,5 @@
+<div class="kpis">
+  <div class="kpi"><span>Χρεώσεις</span><b class="money">{{ money(b.charged) }}</b></div>
+  <div class="kpi"><span>Πληρωμές</span><b class="money">{{ money(b.paid) }}</b></div>
+  <div class="kpi"><span>{{ 'Υπόλοιπο' if b.balance > 0 else ('Πίστωση' if b.balance < 0 else 'Υπόλοιπο') }}</span><b class="money {{ 'debt' if b.balance > 0 else 'paid' }}">{{ money(b.balance|abs) }}</b><span>{{ 'εξοφλημένο ✓' if b.balance <= 0 else '' }}</span></div>
+</div>

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Χωρίς πρόσβαση{% endblock %}
+{% block content %}
+<div class="empty card"><h2>Δεν έχεις πρόσβαση σε αυτή τη σελίδα.</h2>
+  <p><a class="btn primary" href="{{ url_for('index') }}">Επιστροφή στην αρχική</a></p></div>
+{% endblock %}

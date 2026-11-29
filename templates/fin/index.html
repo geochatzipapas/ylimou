@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Οικονομικά{% endblock %}
+{% block content %}
+<div class="page-head"><h1>💶 Οικονομικά <small class="muted">σχολικό έτος {{ kpi.year }}</small></h1>
+  <form method="post" action="{{ url_for('fin.remind_all') }}" data-confirm="Να σταλεί υπενθύμιση (ειδοποίηση και email) σε όλους τους γονείς με οφειλή;"><button class="btn">📨 Υπενθύμιση σε όσους χρωστούν</button></form></div>
+<div class="kpis">
+  <div class="kpi"><span>Χρεώσεις έτους</span><b class="money">{{ money(kpi.charged) }}</b></div>
+  <div class="kpi"><span>Εισπράξεις έτους</span><b class="money">{{ money(kpi.paid) }}</b></div>
+  <div class="kpi"><span>Ανεξόφλητα</span><b class="money">{{ money(kpi.debt) }}</b><span>{{ kpi.debtors }} μαθητές</span></div>
+</div>
+<div class="layout">
+  <div class="card">
+    <div class="card-head"><h2>Μαθητές</h2>
+      <a class="btn small ghost" href="{{ url_for('fin.index', debt=0 if only_debt else 1) }}">{{ 'Όλοι' if only_debt else 'Μόνο με οφειλή' }}</a></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>Μαθητής</th><th class="num">Χρεώσεις</th><th class="num">Πληρωμές</th><th class="num">Υπόλοιπο</th><th>Τελ. πληρωμή</th></tr>
+      {% for s in students %}{% set b = bal[s.id] %}
+      <tr><td><a href="{{ url_for('fin.student', sid=s.id) }}"><b>{{ s.full_name }}</b></a><br><span class="muted small">{{ s.classes or '—' }}</span></td>
+        <td class="num">{{ money(b.charged) }}</td><td class="num">{{ money(b.paid) }}</td>
+        <td class="num"><b class="{{ 'debt' if b.balance > 0 else 'paid' }}">{{ money(b.balance) }}</b></td>
+        <td class="small">{{ b.last_paid or '—' }}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted">Δεν υπάρχουν μαθητές.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="stack">
+    <form method="post" action="{{ url_for('fin.bill_month') }}" class="card stack">
+      <h2>🗓 Χρέωση μήνα</h2>
+      <p class="hint">Δημιουργεί για κάθε μαθητή τη μηνιαία χρέωση κάθε τμήματος που έχει δίδακτρα. Αν ξαναπατηθεί για τον ίδιο μήνα, δεν δημιουργεί διπλές χρεώσεις.</p>
+      <div class="row"><label>Μήνας <input type="month" name="period" value="{{ this_month }}"></label>
+        <label>Προθεσμία <input type="date" name="due" value="{{ due_default }}"></label></div>
+      <button class="btn primary">Δημιουργία χρεώσεων</button>
+    </form>
+    <form method="post" action="{{ url_for('fin.class_fees') }}" class="card stack">
+      <h2>Μηνιαία δίδακτρα ανά τμήμα</h2>
+      <div class="table-wrap"><table class="table">
+        {% for c in classes %}
+        <tr><td>{{ c.subject_name }}<br><span class="muted small">{{ c.name }} · {{ c.n }} μαθητές</span></td>
+          <td style="width:120px"><input name="fee_{{ c.id }}" value="{{ '%g'|format(c.fee) if c.fee else '' }}" inputmode="decimal" placeholder="€ / μήνα"></td></tr>
+        {% endfor %}
+      </table></div>
+      <p class="hint">Ειδικό ποσό ή έκπτωση για κάποιον μαθητή ορίζεται στην καρτέλα του.</p>
+      <button class="btn">Αποθήκευση</button>
+    </form>
+    {% if by_month %}<div class="card"><h2>Εισπράξεις ανά μήνα</h2>
+      <div class="chart-box" data-chart="bars" data-values='{{ by_month|tojson }}' data-opts='{"unit":" €"}'></div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

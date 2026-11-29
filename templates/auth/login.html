@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Σύνδεση{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <form method="post" class="card stack auth-card">
+    <h1>Σύνδεση</h1>
+    <p class="muted" style="text-align:center;margin-top:-8px">{{ settings.school_name }}</p>
+    <label>Όνομα χρήστη <input name="username" autocomplete="username" autocapitalize="off" required autofocus></label>
+    <label>Κωδικός <input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input type="checkbox" name="remember" value="1" checked> Να με θυμάσαι σε αυτή τη συσκευή</label>
+    <button class="btn primary big">Είσοδος</button>
+    {% if settings.allow_signup == '1' %}
+    <a class="btn" href="{{ url_for('auth.register', next=request.args.get('next')) }}">Είμαι μαθητής, θέλω λογαριασμό</a>
+    {% endif %}
+    {% if request.args.get('next', '').startswith('/join') %}<p class="flash">Συνδέσου ή φτιάξε λογαριασμό για να γραφτείς στο τμήμα.</p>{% endif %}
+    <p class="hint">Γονείς: τα στοιχεία εισόδου τα δίνει ο καθηγητής.</p>
+  </form>
+</div>
+{% endblock %}
