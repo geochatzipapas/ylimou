@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ερώτηση{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('bank', sid=subject.id) }}">← Τράπεζα θεμάτων</a>
+<h1>Επεξεργασία ερώτησης</h1>
+<form method="post" class="card stack">
+  <div class="row">
+    <label>Τύπος
+      <select name="qtype">{% for k, v in QTYPES.items() %}<option value="{{ k }}" {{ 'selected' if k == q.qtype }}>{{ v }}</option>{% endfor %}</select>
+    </label>
+    <label>Δυσκολία <input name="difficulty" value="{{ q.difficulty }}"></label>
+    <label>Μονάδες <input name="points" value="{{ q.points }}" inputmode="numeric"></label>
+    <label>Ενότητα
+      <select name="section_id">
+        <option value="">—</option>
+        {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == q.section_id }}>{{ s.code }} {{ s.title }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label>Εκφώνηση <textarea name="text" rows="5">{{ q.text }}</textarea></label>
+  <label>Επιλογές / κλειδί <textarea name="options" rows="5" class="mono">{{ q.options or '' }}</textarea></label>
+  <div class="hint">
+    <b>Πολλαπλής επιλογής:</b> μία επιλογή ανά γραμμή.<br>
+    <b>Αντιστοίχιση:</b> ένα ζεύγος ανά γραμμή, <code>στοιχείο Α =&gt; σωστό στοιχείο Β</code>· για στοιχείο της στήλης Β που περισσεύει: <code>=&gt; στοιχείο</code>.<br>
+    <b>Αριθμητική απάντηση:</b> 1η γραμμή το αποτέλεσμα (π.χ. <code>12,5</code>), 2η η ανοχή (<code>1%</code> ή <code>0,01</code>), 3η η μονάδα (π.χ. <code>m/s</code>).<br>
+    <b>Συμπλήρωση κενών:</b> στην εκφώνηση γράψε τα κενά ως <code>[[σωστή απάντηση]]</code>· εναλλακτικές με <code>|</code>, π.χ. <code>[[DIV|div]]</code>.<br>
+    <b>Τύποι:</b> σε LaTeX μέσα σε <code>$...$</code>, π.χ. <code>$\frac{1}{2}mv^2$</code>, χημικοί <code>$\ce{H2SO4}$</code>.
+  </div>
+  <label>Απάντηση / λύση <textarea name="answer" rows="6">{{ q.answer or '' }}</textarea></label>
+  <button class="btn primary">Αποθήκευση</button>
+</form>
+{% endblock %}

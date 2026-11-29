@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Καταγραφή αλλαγών{% endblock %}
+{% block content %}
+<h1>📜 Καταγραφή αλλαγών <small class="muted">{{ total }} εγγραφές</small></h1>
+<form class="card row" style="align-items:end">
+  <label>Αναζήτηση <input type="search" name="q" value="{{ q }}" placeholder="όνομα μαθητή, μάθημα…"></label>
+  <label>Ενέργεια <select name="act"><option value="">όλες</option>{% for a in actions %}<option {{ 'selected' if a == act }}>{{ a }}</option>{% endfor %}</select></label>
+  <label>Χρήστης <select name="who"><option value="">όλοι</option>{% for u in users %}<option value="{{ u.user_id }}" {{ 'selected' if u.user_id == who }}>{{ u.user_name }}</option>{% endfor %}</select></label>
+  <button class="btn">Φίλτρο</button>
+</form>
+<div class="card"><div class="table-wrap"><table class="table">
+  <tr><th>Πότε</th><th>Ποιος</th><th>Ενέργεια</th><th>Λεπτομέρειες</th></tr>
+  {% for r in rows %}<tr><td class="small nowrap">{{ r.ts.replace('T', ' ') }}</td><td class="small">{{ r.user_name }}</td><td><span class="badge">{{ r.action }}</span></td><td class="small">{{ r.details }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Καμία εγγραφή.</td></tr>{% endfor %}
+</table></div>
+{% if total > page * 100 or page > 1 %}<div class="row-btns" style="margin-top:10px">
+  {% if page > 1 %}<a class="btn small" href="{{ url_for('gdpr.audit', q=q, act=act, who=who, page=page-1) }}">‹ Νεότερα</a>{% endif %}
+  {% if total > page * 100 %}<a class="btn small" href="{{ url_for('gdpr.audit', q=q, act=act, who=who, page=page+1) }}">Παλαιότερα ›</a>{% endif %}</div>{% endif %}
+<p class="hint">Καταγράφονται βαθμοί, παρουσίες, πληρωμές/χρεώσεις, επαναφορές κωδικών, συγκαταθέσεις, εξαγωγές και διαγραφές δεδομένων. Οι εγγραφές δεν διαγράφονται από την εφαρμογή.</p></div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Βιντεοκλήσεις{% endblock %}
+{% block content %}
+<div class="page-head"><h1>🎥 Βιντεοκλήσεις</h1>
+  <span class="badge">{{ {'public': 'meet.jit.si (νέα καρτέλα)', 'jaas': 'JaaS – ενσωματωμένο', 'self': 'δικός σου server – ενσωματωμένο'}[cfg.mode] }}</span></div>
+{% if cfg.mode == 'public' and current_user.is_admin %}<p class="hint">Για κλήσεις μέσα στην εφαρμογή ρύθμισε JaaS ή δικό σου server στις <a href="{{ url_for('settings_page') }}#jitsi">Ρυθμίσεις</a>.</p>{% endif %}
+<div class="layout">
+  <div class="stack">
+    <div class="card"><h2>Επόμενες</h2>
+      {% for m in upcoming %}{% set live = is_open(m) %}
+      <div class="meet-row {{ 'live' if live }}">
+        <div><b>{{ m.title }}</b> <span class="badge">{{ KINDS[m.kind] }}</span>
+          <div class="subtle">{{ m.starts[8:10] }}/{{ m.starts[5:7] }} {{ m.starts[11:16] }} · {{ m.duration }}' · {{ m.subject_name }} {{ m.class_name }}{% if m.parent_name %} · {{ m.parent_name }}{% endif %}</div></div>
+        <div class="row-btns"><a class="btn {{ 'primary' if live else '' }}" href="{{ url_for('meet.room', mid=m.id) }}">{{ 'Είσοδος' if live else 'Άνοιγμα' }}</a>
+          <form method="post" action="{{ url_for('meet.delete', mid=m.id) }}" data-confirm="Ακύρωση της βιντεοκλήσης; Οι συμμετέχοντες θα ειδοποιηθούν."><button class="link danger">Ακύρωση</button></form></div>
+      </div>
+      {% else %}<p class="muted">Δεν υπάρχουν προγραμματισμένες βιντεοκλήσεις.</p>{% endfor %}
+    </div>
+    <div class="card"><h2>Προηγούμενες</h2>
+      <div class="table-wrap"><table class="table">
+        <tr><th>Πότε</th><th>Βιντεοκλήση</th><th class="num">Συμμετείχαν</th><th></th></tr>
+        {% for m in past %}<tr><td class="small">{{ m.starts[8:10] }}/{{ m.starts[5:7] }} {{ m.starts[11:16] }}</td>
+          <td>{{ m.title }}<br><span class="muted small">{{ KINDS[m.kind] }}{% if m.parent_name %} · {{ m.parent_name }}{% endif %}</span></td>
+          <td class="num">{{ m.n_joined }}</td>
+          <td class="row-btns">{% if m.kind == 'lesson' %}{% if m.lesson_id %}<a class="btn small ghost" href="{{ url_for('school.lesson', cid=m.class_id, lid=m.lesson_id) }}">Παρουσίες ✓</a>{% else %}<a class="btn small" href="{{ url_for('meet.attendance', mid=m.id) }}">→ Παρουσίες</a>{% endif %}{% endif %}</td></tr>
+        {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+      </table></div></div>
+  </div>
+  <form method="post" class="card stack">
+    <h2>+ Προγραμματισμός</h2>
+    <div class="kindpick">
+      {% for k, label in KINDS.items() %}<label><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if (pre_kind or 'lesson') == k }} onchange="pickKind(this.value)"><span>{{ label }}</span></label>{% endfor %}
+    </div>
+    <label id="f-class">Τμήμα <select name="class_id">{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if pre_class == c.id }}>{{ c.subject_name }} · {{ c.name }}</option>{% endfor %}</select></label>
+    <label id="f-who" hidden>Γονέας
+      <select name="who">{% for pid, sid, label, cid in contacts %}<option value="{{ pid }}:{{ sid }}">{{ label }}</option>{% else %}<option value="">Δεν υπάρχουν συνδεδεμένοι γονείς</option>{% endfor %}</select></label>
+    <div class="row">
+      <label>Ημερομηνία <input type="date" name="date" value="{{ today }}" required></label>
+      <label>Ώρα <input type="time" name="time" required></label>
+      <label style="max-width:120px">Διάρκεια <select name="duration">{% for d in (15, 20, 30, 45, 60, 90, 120) %}<option value="{{ d }}" {{ 'selected' if d == 60 }}>{{ d }}'</option>{% endfor %}</select></label>
+    </div>
+    <label>Τίτλος <input name="title" placeholder="αυτόματα αν μείνει κενό"></label>
+    <label>Σημειώσεις / θέματα <textarea name="notes" rows="2"></textarea></label>
+    <label class="check"><input type="checkbox" name="notify" value="1" checked> <span>Ειδοποίηση των συμμετεχόντων (στην εφαρμογή, στο κινητό και με email για γονείς)</span></label>
+    <button class="btn primary">Προγραμματισμός</button>
+    <p class="hint">Ο σύνδεσμος ανοίγει 15' πριν την ώρα. Για άμεσο μάθημα πάτα «🔴 Online μάθημα τώρα» στη σελίδα του τμήματος.</p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function pickKind(k) { document.getElementById('f-class').hidden = k === 'parent'; document.getElementById('f-who').hidden = k !== 'parent'; }
+  pickKind(document.querySelector('[name=kind]:checked').value);
+</script>
+{% endblock %}

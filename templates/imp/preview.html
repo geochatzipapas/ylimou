@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Προεπισκόπηση εισαγωγής{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('imp.index') }}">← Εισαγωγή</a>
+<h1>Προεπισκόπηση</h1>
+<div class="kpis">
+  <div class="kpi"><span>Γραμμές</span><b>{{ stats.rows }}</b>{% if stats.errors %}<span class="debt">{{ stats.errors }} με λάθη (θα παραλειφθούν)</span>{% endif %}</div>
+  <div class="kpi"><span>Νέοι μαθητές</span><b>{{ stats.new_students }}</b></div>
+  <div class="kpi"><span>Νέοι γονείς</span><b>{{ stats.new_parents }}</b></div>
+  <div class="kpi"><span>Εγγραφές σε τμήματα</span><b>{{ stats.enroll }}</b></div>
+</div>
+<div class="card"><div class="table-wrap"><table class="table">
+  <tr><th>#</th><th>Μαθητής</th><th>Τμήματα</th><th>Γονείς</th><th>Κατάσταση</th></tr>
+  {% for i in items %}
+  <tr class="{{ 'row-bad' if i.errors }}"><td class="small">{{ i.row }}</td>
+    <td><b>{{ i.name or '—' }}</b>{% if i.email %}<br><span class="small muted">{{ i.email }}</span>{% endif %}</td>
+    <td class="small">{{ i.class_names|join('<br>'|safe) or '—' }}</td>
+    <td class="small">{% for p in i.parents %}{{ p.name }}{% if p.existing_id %} <span class="badge">υπάρχει</span>{% endif %}{% if p.email %} <span class="muted">{{ p.email }}</span>{% endif %}<br>{% else %}—{% endfor %}</td>
+    <td class="small">{% if i.errors %}<span class="debt">✗ {{ i.errors|join('; ') }}</span>
+      {% elif i.existing_id %}<span class="badge">υπάρχει: μόνο νέα τμήματα/γονείς</span>{% else %}<span class="badge ok">νέος</span>{% endif %}
+      {% for w in i.warnings %}<br><span class="muted">⚠ {{ w }}</span>{% endfor %}</td></tr>
+  {% endfor %}
+</table></div></div>
+{% if stats.ok %}
+<form method="post" action="{{ url_for('imp.run') }}" class="row-btns" data-confirm="Να γίνει η εισαγωγή;">
+  <button class="btn primary big">✓ Εισαγωγή {{ stats.ok }} γραμμών</button>
+  <a class="btn ghost" href="{{ url_for('imp.index') }}">Άκυρο / άλλο αρχείο</a>
+</form>
+<p class="hint">Στο επόμενο βήμα θα δεις και θα εκτυπώσεις τα στοιχεία σύνδεσης. Οι κωδικοί φαίνονται <b>μόνο μία φορά</b>.</p>
+{% else %}<p class="flash error">Δεν υπάρχουν γραμμές χωρίς λάθη. Διόρθωσε το αρχείο και ανέβασέ το ξανά.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Έλεγχοι προόδου{% endblock %}
+{% block content %}
+<h1>📄 Έλεγχοι προόδου</h1>
+<form class="card row" style="align-items:end">
+  <label>Περίοδος <select name="period" onchange="this.form.submit()">{% for p in PERIODS %}<option {{ 'selected' if p == period }}>{{ p }}</option>{% endfor %}</select></label>
+  <label>Σχολικό έτος <select name="year" onchange="this.form.submit()">{% for y in range(year - 2, year + 2) %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}-{{ '%02d' % ((y + 1) % 100) }}</option>{% endfor %}</select></label>
+</form>
+<form method="post" class="card stack" id="repf">
+  <div class="row">
+    <label>Από <input type="date" name="start" value="{{ start }}"></label>
+    <label>Έως <input type="date" name="end" value="{{ end }}"></label>
+    <input type="hidden" name="period" value="{{ period }}"><input type="hidden" name="year" value="{{ year }}">
+  </div>
+  <p class="hint">Κάθε αναφορά περιλαμβάνει, για κάθε μάθημα του μαθητή, τους βαθμούς και τις παρουσίες της περιόδου και την αξιολόγηση που έδωσε ο καθηγητής στην καρτέλα «Αξιολόγηση» του τμήματος για «{{ period }}». Πριν τη δημοσίευση μπορείς να προσθέσεις γενικό σχόλιο.</p>
+  <div class="table-wrap"><table class="table">
+    <tr><th><input type="checkbox" onclick="document.querySelectorAll('[name=sid]').forEach(b => b.checked = this.checked)" checked></th><th>Μαθητής</th><th>Αξιολογήσεις καθηγητών</th><th>Αναφορά «{{ label }}»</th></tr>
+    {% for s in students %}{% set r = reps.get(s.id) %}
+    <tr><td><input type="checkbox" name="sid" value="{{ s.id }}" checked></td>
+      <td>{{ s.full_name }}<br><span class="muted small">{{ s.classes or '—' }}</span></td>
+      <td class="small">{{ evals.get(s.id, 0) }}</td>
+      <td>{% if r %}<a href="{{ url_for('rep.report', rid=r.id) }}">{{ '✓ δημοσιεύτηκε ' ~ r.published if r.published else 'πρόχειρη – προβολή' }}</a>{% else %}<span class="muted small">—</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+  <div class="row-btns">
+    <button class="btn" name="act" value="create">1. Δημιουργία / ενημέρωση αναφορών</button>
+    <button class="btn primary" name="act" value="publish" data-confirm="Δημοσίευση στους γονείς των επιλεγμένων (ειδοποίηση & email);">2. Δημοσίευση στους γονείς</button>
+  </div>
+</form>
+{% endblock %}

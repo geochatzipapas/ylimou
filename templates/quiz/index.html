@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Τεστ · {{ c.name }}{% endblock %}
+{% block content %}
+{% include "school/_class_head.html" %}
+<div class="page-head" style="margin-top:0">
+  <p class="muted" style="margin:0">Online τεστ: ο μαθητής απαντά από το κινητό ή τον υπολογιστή. Σ/Λ, πολλαπλής επιλογής
+    {% if c.slug == 'pliroforiki' %}και προγράμματα ΓΛΩΣΣΑΣ {% endif %}διορθώνονται αυτόματα.</p>
+  <a class="btn primary" href="{{ url_for('quiz.new', cid=c.id) }}">+ Νέο τεστ</a>
+</div>
+<div class="card">
+  {% if quizzes %}
+  <div class="table-wrap"><table class="table">
+    <tr><th>Τεστ</th><th>Διαθέσιμο</th><th class="num">Διάρκεια</th><th class="num">Υποβολές</th><th class="num">Προς διόρθωση</th><th></th></tr>
+    {% for q in quizzes %}
+    <tr>
+      <td><a href="{{ url_for('quiz.edit', cid=c.id, qzid=q.id) }}"><b>{{ q.title }}</b></a>
+        {% if q.published %}<span class="badge ok">δημοσιευμένο</span>{% else %}<span class="badge">πρόχειρο</span>{% endif %}</td>
+      <td class="small">{{ fmt_dt(q.opens) }} → {{ fmt_dt(q.closes) }}</td>
+      <td class="num">{{ (q.duration_min ~ "'") if q.duration_min else '—' }}</td>
+      <td class="num">{{ q.n_done }}/{{ students|length }}</td>
+      <td class="num">{% if q.n_pending %}<span class="badge">{{ q.n_pending }}</span>{% else %}—{% endif %}</td>
+      <td class="row-btns"><a class="btn small" href="{{ url_for('quiz.results', cid=c.id, qzid=q.id) }}">📊 Αποτελέσματα</a></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">Δεν υπάρχουν τεστ. Φτιάξε ένα από διαγώνισμα που δημιούργησες ή από την τράπεζα θεμάτων.</p>{% endif %}
+</div>
+<div class="layout">
+  <div class="card"><h2>🎯 Αδύναμα σημεία τμήματος <small class="muted">% επιτυχίας ανά ενότητα στα τεστ</small></h2>
+    {% if weak %}<div class="chart-box" data-chart="bars" data-values='{{ weak|tojson }}' data-opts='{"max":100,"unit":"%"}'></div>
+      <p class="hint">Οι ενότητες με χαμηλό ποσοστό θέλουν επανάληψη. Οι μαθητές μπορούν να κάνουν προσωπική εξάσκηση σε αυτές από το «🎯 Εξάσκηση».</p>
+    {% else %}<p class="muted">Θα εμφανιστούν όταν οι μαθητές γράψουν τεστ (μετράνε τεστ που φτιάχτηκαν από διαγωνίσματα/τράπεζα με ενότητες).</p>{% endif %}
+  </div>
+  <div class="card"><h2>Εξάσκηση μαθητών</h2>
+    <div class="table-wrap"><table class="table"><tr><th>Μαθητής</th><th class="num">Εξασκήσεις</th><th class="num">Μ.Ο. επιτυχίας</th></tr>
+      {% for s, a in activity %}<tr><td>{{ s.full_name }}</td><td class="num">{{ a[0] if a else 0 }}</td><td class="num">{{ (a[1]|round|int ~ '%') if a and a[1] is not none else '—' }}</td></tr>{% endfor %}
+    </table></div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

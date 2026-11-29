@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Δεδομένα · {{ st.full_name }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('gdpr.admin') }}">← Προσωπικά δεδομένα</a>
+<h1>🔒 {{ st.full_name }} <small class="muted">{{ st.username }}</small></h1>
+<div class="layout">
+  <div class="stack">
+    <div class="card"><h2>Τι υπάρχει αποθηκευμένο</h2>
+      <div class="table-wrap"><table class="table">{% for k, n in counts.items() %}<tr><td>{{ k.replace('_', ' ')|capitalize }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</table></div>
+      <a class="btn primary" href="{{ url_for('gdpr.export', sid=st.id) }}">⬇ Εξαγωγή όλων (zip)</a>
+      <p class="hint">Περιέχει αναγνώσιμο αρχείο (HTML), μηχαναγνώσιμο (JSON) και τα αρχεία εργασιών. Για αιτήματα πρόσβασης/φορητότητας. Ο γονέας μπορεί να το κατεβάσει και μόνος του.</p></div>
+    <div class="card"><h2>Γονείς & συγκαταθέσεις</h2>
+      {% for p in parents %}<div>👤 {{ p.full_name }} <span class="muted small">{{ p.username }}</span></div>{% else %}<p class="muted">Κανένας συνδεδεμένος γονέας.</p>{% endfor %}
+      {% for c in consents %}<div class="small">✓ {{ c['χρήστης'] }} · έκδοση {{ c['έκδοση'] }} · {{ c['αποδοχή'] }}</div>{% else %}<p class="muted small">Καμία καταγεγραμμένη συγκατάθεση.</p>{% endfor %}</div>
+  </div>
+  <form method="post" action="{{ url_for('gdpr.erase', sid=st.id) }}" class="card stack danger-zone">
+    <h2>Διαγραφή</h2>
+    <label class="check"><input type="radio" name="mode" value="anonymize" checked> <span><b>Ανωνυμοποίηση</b> (προτείνεται): διαγράφονται όνομα, στοιχεία επικοινωνίας, μηνύματα, εργασίες, σχόλια και απαντήσεις. Κρατούνται ανώνυμα βαθμοί, παρουσίες και πληρωμές για στατιστικά και λογιστική.</span></label>
+    <label class="check"><input type="radio" name="mode" value="delete"> <span><b>Πλήρης διαγραφή</b>: σβήνονται όλα, και τα οικονομικά. Έλεγξε πρώτα αν πρέπει να τα κρατήσεις για φορολογικούς λόγους.</span></label>
+    <label class="check"><input type="checkbox" name="parents" value="1"> Διαγραφή και των λογαριασμών γονέων (μόνο όσων δεν έχουν άλλο παιδί)</label>
+    <label>Για επιβεβαίωση γράψε το ονοματεπώνυμο: <b>{{ st.full_name }}</b><input name="confirm" autocomplete="off"></label>
+    <p class="hint">Η ενέργεια δεν αναιρείται. Κατέβασε πρώτα την εξαγωγή αν τη χρειάζεσαι. Τα αυτόματα αντίγραφα ασφαλείας διαγράφονται μόνα τους μετά από 14 μέρες.</p>
+    <button class="btn danger">Εκτέλεση</button>
+  </form>
+</div>
+{% endblock %}

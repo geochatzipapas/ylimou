@@ -1,0 +1,26 @@
+{# εμφάνιση απάντησης μαθητή: q, a (απάντηση), r (αποτέλεσμα) #}
+{% if q.type == 'tf' %}
+  Απάντηση: <b>{{ {'Σ': 'Σωστό', 'Λ': 'Λάθος'}.get(a, '—') }}</b>
+{% elif q.type == 'mc' %}
+  Απάντηση: <b>{% if a is not none and a != '' %}{{ GREEK[a|int] }}. {{ q.options[a|int]|mdi }}{% else %}—{% endif %}</b>
+{% elif q.type == 'fill' and qt.is_structured(q) %}
+  <div class="qtext fill-text">{{ fill_show(q, a, r) }}</div>
+{% elif q.type == 'match' and qt.is_structured(q) %}
+  {% set sp = qt.match_spec(q) %}
+  <div class="match-res">{% for pair in sp[0] %}{% set i = loop.index0 %}{% set g = a[i] if a and i < a|length else '' %}
+    <div class="tr {{ 'ok' if r.get('items') and r.get('items')[i] else 'bad' }}">{{ '✓' if r.get('items') and r.get('items')[i] else '✗' }}
+      {{ pair[0]|mdi }} → {% if g != '' %}{{ sp[1][g|int]|mdi }}{% else %}—{% endif %}
+      {% if not (r.get('items') and r.get('items')[i]) %}<span class="small"> · σωστό: {{ pair[1]|mdi }}</span>{% endif %}</div>{% endfor %}</div>
+{% elif q.type == 'num' and qt.is_structured(q) %}
+  Απάντηση: <b>{{ a or '—' }}</b> {% if r.correct %}<span class="badge ok">✓</span>{% else %}<span class="badge">✗</span> <span class="small muted">σωστό: {{ r.key }}</span>{% endif %}
+{% elif q.code %}
+  <pre class="ans-code">{{ a or '(κενή)' }}</pre>
+{% else %}
+  <div class="sub-box">{{ a or '(κενή)' }}</div>
+{% endif %}
+{% if r and r.tests %}
+  <div class="test-results">{% for t in r.tests %}
+    <div class="tr {{ 'ok' if t.ok else 'bad' }}">{{ '✓' if t.ok else '✗' }} Είσοδος <code>{{ t.input[:60] }}</code>
+      {% if not t.ok %}<br><span class="small">Αναμενόταν: <code>{{ t.expected|join(' ⏎ ') or '(καμία)' }}</code> · Βγήκε: <code>{{ t.got|join(' ⏎ ') or '(καμία)' }}</code>{% if t.error %} · Λάθος: {{ t.error }}{% endif %}</span>{% endif %}</div>
+  {% endfor %}</div>
+{% endif %}

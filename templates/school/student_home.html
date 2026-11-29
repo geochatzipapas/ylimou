@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Τα μαθήματά μου{% endblock %}
+{% block content %}
+<section class="hero"><h1>Γεια σου, {{ current_user.full_name.split()[0] }} 👋</h1></section>
+{% include "meet/_upcoming.html" %}
+{% if nxt %}
+<div class="card"><div class="card-head"><h2>🕒 Επόμενα μαθήματα</h2><a class="btn small ghost" href="{{ url_for('comms.week') }}">Όλο το πρόγραμμα</a></div>
+  <div class="next-lessons">{% for n in nxt %}<div class="slot"><b>{{ n.when }} {{ n.s.start }}–{{ n.s.end }}</b><span>{{ n.s.subject_name }}</span><span class="muted small">{{ n.s.class_name }}{% if n.s.room %} · 📍 {{ n.s.room }}{% endif %}</span></div>{% endfor %}</div>
+</div>
+{% endif %}
+{% if tests %}
+<div class="card">
+  <h2>🧪 Τεστ για να γράψεις</h2>
+  {% for q, st in tests %}
+  <a class="notif {{ 'unread' if st == 'open' }}" href="{{ url_for('quiz.student_take', qzid=q.id) }}">
+    <div><b>{{ q.title }}</b> {% if st == 'open' %}<span class="badge ok">ανοιχτό</span>{% else %}<span class="badge">ανοίγει {{ quiz_fmt_dt(q.opens) }}</span>{% endif %}
+      <div class="subtle">{{ q.subject_name }}{% if q.duration_min %} · {{ q.duration_min }}'{% endif %}{% if q.closes %} · έως {{ quiz_fmt_dt(q.closes) }}{% endif %}</div></div></a>
+  {% endfor %}
+</div>
+{% endif %}
+{% set reps = reports_for(current_user.id) %}
+{% if reps %}<div class="card"><h2>📄 Έλεγχοι προόδου</h2>
+  {% for r in reps %}<a class="notif" href="{{ url_for('rep.student_report', rid=r.id) }}"><div><b>{{ r.label }}</b></div></a>{% endfor %}</div>{% endif %}
+{% if anns %}
+<div class="card"><h2>📣 Ανακοινώσεις</h2>{% set show_subject = true %}{% include "comms/_ann.html" %}</div>
+{% endif %}
+{% if upcoming %}
+<div class="card">
+  <h2>📝 Εκκρεμείς εργασίες</h2>
+  {% for a in upcoming %}
+  <a class="notif" href="{{ url_for('school.student_assignment', aid=a.id) }}">
+    <div><b>{{ a.title }}</b><div class="subtle">{{ a.subject_name }} · {{ ('παράδοση ' ~ a.due) if a.due else 'χωρίς προθεσμία' }}</div></div></a>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="page-head mt"><h2 style="margin:0">Τα μαθήματά μου</h2>
+  <a class="btn primary" href="{{ url_for('school.join_form') }}">➕ Εγγραφή σε τμήμα</a></div>
+<div class="grid">
+  {% for c in classes %}
+  <a class="card subject-card" href="{{ url_for('school.student_class', cid=c.id) }}">
+    <div class="sc-top"><span class="sc-icon">📘</span><div><h3>{{ c.subject_name }}</h3><p class="muted small">{{ c.name }} · {{ c.teacher_name or '' }}</p></div></div>
+    <div class="stats"><span><b>{{ info[c.id].docs }}</b> υλικό</span><span><b>{{ info[c.id].pending }}</b> εκκρεμείς εργασίες</span></div>
+  </a>
+  {% else %}<div class="empty card"><p>Δεν έχεις γραφτεί ακόμη σε τμήμα. Σκάναρε το QR του καθηγητή σου ή πάτα «Εγγραφή σε τμήμα» και γράψε τον κωδικό.</p></div>{% endfor %}
+</div>
+{% endblock %}

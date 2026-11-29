@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Προσωπικά δεδομένα{% endblock %}
+{% block content %}
+<div class="page-head"><h1>🔒 Προσωπικά δεδομένα (GDPR)</h1>
+  <a class="btn" href="{{ url_for('gdpr.audit') }}">📜 Καταγραφή αλλαγών</a></div>
+<div class="kpis">
+  <div class="kpi"><span>Συγκαταθέσεις (έκδοση {{ version }})</span><b>{{ stats.consented }}/{{ stats.total }}</b><span>μαθητές & γονείς</span></div>
+</div>
+<div class="layout">
+  <div class="card">
+    <div class="card-head"><h2>Μαθητές & γονείς</h2>
+      <form class="row"><input type="search" name="q" value="{{ q }}" placeholder="Αναζήτηση ονόματος"></form></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>Όνομα</th><th>Ρόλος</th><th>Συγκατάθεση</th><th></th></tr>
+      {% for r in rows %}
+      <tr><td>{{ r.full_name }}{% if not r.active %} <span class="badge">ανενεργός</span>{% endif %}</td>
+        <td class="small">{{ ROLE_LABELS[r.role] }}</td>
+        <td class="small">{% if r.consented %}<span class="badge ok">✓ {{ r.consented[:10] }}</span>{% else %}<span class="badge">εκκρεμεί</span>{% endif %}</td>
+        <td class="row-btns">{% if r.role == 'student' %}<a class="btn small" href="{{ url_for('gdpr.student', sid=r.id) }}">Δεδομένα</a>{% endif %}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+  <form method="post" class="card stack">
+    <h2>Πολιτική απορρήτου</h2>
+    <div class="flash">Το κείμενο είναι <b>πρότυπο</b> που καλύπτει όσα κάνει η εφαρμογή. Έλεγξέ το (ιδανικά με νομικό σύμβουλο) και συμπλήρωσε τα στοιχεία του φροντιστηρίου. Δεν αποτελεί νομική συμβουλή.</div>
+    <label>Διεύθυνση φροντιστηρίου <input name="school_address" value="{{ s.school_address or '' }}"></label>
+    <div class="row"><label>Τηλέφωνο <input name="school_phone" value="{{ s.school_phone or '' }}"></label>
+      <label>Email επικοινωνίας <input name="school_email" value="{{ s.school_email or '' }}"></label></div>
+    <label>Διατήρηση δεδομένων μετά τη λήξη φοίτησης <input name="privacy_retention" value="{{ s.privacy_retention or 'ένα έτος' }}"></label>
+    <label>Κείμενο (Markdown· τα {school}, {address}, {contact}, {retention} συμπληρώνονται αυτόματα)
+      <textarea name="privacy_text" rows="16" class="mono small">{{ text }}</textarea></label>
+    <label class="check"><input type="checkbox" name="require_consent" value="1" {{ 'checked' if s.require_consent != '0' }}> Οι χρήστες αποδέχονται την πολιτική στην πρώτη σύνδεση (οι γονείς δίνουν συγκατάθεση για τα παιδιά τους)</label>
+    <label class="check"><input type="checkbox" name="bump" value="1"> Νέα έκδοση: ζήτα ξανά αποδοχή από όλους</label>
+    <div class="row-btns"><button class="btn primary">Αποθήκευση</button><a class="btn ghost" href="{{ url_for('gdpr.privacy') }}" target="_blank">Προβολή</a></div>
+  </form>
+</div>
+{% endblock %}

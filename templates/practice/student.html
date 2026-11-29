@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Εξάσκηση{% endblock %}
+{% block content %}
+<h1>🎯 Εξάσκηση από τα λάθη μου</h1>
+{% if classes|length > 1 %}<nav class="tabs">{% for x in classes %}<a href="{{ url_for('practice.student_practice', cid=x.id) }}" class="{{ 'on' if c and x.id == c.id }}">{{ x.subject_name }}</a>{% endfor %}</nav>{% endif %}
+{% if not c %}<div class="card"><p class="muted">Δεν είσαι γραμμένος/η σε κάποιο τμήμα.</p></div>
+{% else %}
+<div class="card practice-hero">
+  <div>
+    <h2>{{ c.subject_name }}</h2>
+    {% if n_items %}<p>Με βάση {{ n_items }} ερωτήσεις από τα τεστ σου, το {{ 'AI' if has_ai else 'σύστημα' }} φτιάχνει {{ N }} ερωτήσεις ειδικά για όσα σε δυσκόλεψαν. Διορθώνονται αμέσως, με εξήγηση, και <b>δεν μετράνε</b> στον βαθμό.</p>
+    {% else %}<p>Δεν έχεις γράψει ακόμη τεστ σε αυτό το μάθημα. Μπορείς να κάνεις γενική επανάληψη.</p>{% endif %}
+  </div>
+  <form method="post" action="{{ url_for('practice.student_practice_new', cid=c.id) }}" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='⏳ Ετοιμάζεται… (έως 1 λεπτό)'">
+    <button class="btn primary big" {{ 'disabled' if not left }}>✨ Νέα εξάσκηση</button>
+    <div class="small muted">{{ left }} ακόμη για σήμερα</div>
+  </form>
+</div>
+<div class="layout">
+  <div class="card"><h2>Πού χρειάζομαι επανάληψη</h2>
+    {% if stats %}<div class="chart-box" data-chart="bars" data-values='{{ stats|tojson }}' data-opts='{"max":100,"unit":"%"}'></div>
+      <p class="hint">Ποσοστό επιτυχίας ανά ενότητα, από τα τεστ και τις εξασκήσεις σου.</p>
+    {% else %}<p class="muted">Θα εμφανιστεί μόλις γράψεις τεστ.</p>{% endif %}
+    {% if wrong %}<h3>Πρόσφατα λάθη</h3>
+      {% for w in wrong %}<details class="mini"><summary>{{ qt.plain_md(w.text)|truncate(90) }}</summary><div class="sub-box small">{{ (qt.answer_text(w.text) if w.type == 'fill' else w.answer) | md }}</div></details>{% endfor %}{% endif %}
+  </div>
+  <div class="card"><h2>Η πρόοδός μου</h2>
+    {% if trend|length > 1 %}<div class="chart-box" data-chart="line" data-values='{{ trend|tojson }}' data-opts='{"max":100,"unit":"%"}'></div>{% endif %}
+    {% for h in history %}
+    <a class="notif" href="{{ url_for('quiz.student_take', qzid=h.id) }}"><div><b>{{ h.title }}</b>
+      <div class="subtle">{% if h.score is not none %}{{ h.score|round|int }}/{{ h.n }} σωστά{% elif h.status == 'in_progress' %}σε εξέλιξη – συνέχισε{% else %}δεν ξεκίνησε{% endif %}</div></div></a>
+    {% else %}<p class="muted">Καμία εξάσκηση ακόμη.</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

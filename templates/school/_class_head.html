@@ -1,0 +1,17 @@
+<div class="page-head">
+  <div>
+    <a class="crumb" href="{{ url_for('subject', sid=c.subject_id) }}">← {{ c.subject_name }}</a>
+    <h1>👥 {{ c.name }} <small class="muted">{{ c.subject_name }} · {{ students|length }} μαθητές</small></h1>
+  </div>
+  <div class="head-actions">
+    <form method="post" action="{{ url_for('meet.class_live', cid=c.id) }}" data-confirm="Να ξεκινήσει online μάθημα τώρα; Οι μαθητές θα ειδοποιηθούν."><button class="btn">🔴 Online μάθημα τώρα</button></form>
+    <a class="btn ghost" href="{{ url_for('meet.index', cid=c.id) }}">🎥 Προγραμματισμός</a>
+    <a class="btn" href="{{ url_for('subject', sid=c.subject_id, class_id=c.id) }}">📚 Ύλη & δημιουργία εγγράφων</a>
+  </div>
+</div>
+
+<nav class="tabs no-print">
+  {% for key, label in tabs %}
+  <a href="{{ url_for({'tests': 'quiz.index', 'schedule': 'comms.schedule', 'announcements': 'comms.announcements'}[key], cid=c.id) if key in ('tests', 'schedule', 'announcements') else url_for('school.class_page', cid=c.id, tab=key) }}" class="{{ 'on' if key == tab }}">{{ label }}</a>
+  {% endfor %}
+</nav>

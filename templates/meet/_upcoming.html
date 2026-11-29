@@ -1,0 +1,13 @@
+{% set mts = meet_upcoming(current_user) %}
+{% if mts %}
+<div class="card meet-card">
+  <div class="card-head"><h2>🎥 Βιντεοκλήσεις</h2><a class="btn small ghost" href="{{ url_for('meet.index') if current_user.role == 'teacher' else url_for('meet.my') }}">Όλες</a></div>
+  {% for m in mts %}{% set live = meet_is_open(m) %}
+  <div class="meet-row {{ 'live' if live }}">
+    <div><b>{{ m.title }}</b>{% if m.parent_name and current_user.role == 'teacher' %} <span class="muted small">· {{ m.parent_name }}</span>{% endif %}
+      <div class="subtle">{{ MEET_KINDS[m.kind] }} · {{ m.starts[8:10] }}/{{ m.starts[5:7] }} {{ m.starts[11:16] }} · {{ m.duration }}'{% if m.teacher_name and current_user.role != 'teacher' %} · {{ m.teacher_name }}{% endif %}</div></div>
+    <a class="btn {{ 'primary' if live else 'ghost' }}" href="{{ url_for('meet.room', mid=m.id) }}">{{ '🔴 Μπες τώρα' if live and m.started_at else ('Είσοδος' if live else 'Λεπτομέρειες') }}</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

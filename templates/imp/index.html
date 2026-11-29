@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Εισαγωγή από Excel{% endblock %}
+{% block content %}
+<h1>📥 Μαζική εισαγωγή μαθητών και γονέων</h1>
+<div class="layout">
+  <div class="card stack">
+    <h2>1. Κατέβασε το πρότυπο</h2>
+    <p>Ένα αρχείο Excel με στήλες για μαθητή, τμήματα και έως δύο γονείς. Έχει έτοιμη λίστα με τα τμήματά σου.</p>
+    <a class="btn" href="{{ url_for('imp.template') }}">⬇ Πρότυπο Excel</a>
+    <h2>2. Ανέβασε το συμπληρωμένο αρχείο</h2>
+    <form method="post" enctype="multipart/form-data" class="stack">
+      <input type="file" name="file" accept=".xlsx,.csv" required>
+      <button class="btn primary">Προεπισκόπηση</button>
+    </form>
+    <p class="hint">Πριν γίνει οποιαδήποτε αλλαγή θα δεις τι θα δημιουργηθεί. Δέχεται και CSV (π.χ. εξαγωγή από άλλο πρόγραμμα) με τις ίδιες στήλες.</p>
+  </div>
+  <div class="card">
+    <h2>Τμήματα που υπάρχουν</h2>
+    {% for l in labels %}<div class="small">• {{ l }}</div>{% else %}<p class="muted">Δεν υπάρχουν τμήματα. Φτιάξε πρώτα τα τμήματα, ή εισήγαγε μαθητές χωρίς τμήμα και γράψε τους αργότερα.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

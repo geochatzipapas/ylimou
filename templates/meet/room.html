@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ m.title }}{% endblock %}
+{% block content %}
+<div class="meet-head">
+  <div><a class="crumb" href="{{ url_for('meet.index') if mod else url_for('meet.my') }}">← Βιντεοκλήσεις</a>
+    <h1>{{ m.title }}</h1>
+    <div class="muted small">{{ KINDS[m.kind] }} · {{ m.subject_name or '' }} {{ m.class_name or '' }} · {{ m.starts[8:10] }}/{{ m.starts[5:7] }} {{ m.starts[11:16] }} · {{ m.duration }}'</div></div>
+  {% if mod and state == 'open' %}<form method="post" action="{{ url_for('meet.end', mid=m.id) }}" data-confirm="Τέλος της βιντεοκλήσης για όλους;{{ ' Μετά θα περάσεις τις παρουσίες.' if m.kind == 'lesson' else '' }}"><button class="btn danger">⏹ Τέλος</button></form>{% endif %}
+</div>
+{% if m.notes %}<div class="sub-box small">{{ m.notes }}</div>{% endif %}
+
+{% if state == 'early' %}
+  <div class="card center"><p>Η αίθουσα ανοίγει στις <b>{{ opens.strftime('%H:%M') }}</b> ({{ opens.strftime('%d/%m') }}). Θα πάρεις ειδοποίηση όταν ξεκινήσει.</p></div>
+{% elif state in ('late', 'ended') %}
+  <div class="card center"><p>Η βιντεοκλήση έχει ολοκληρωθεί.</p></div>
+{% elif cfg.embed %}
+  <div id="jitsi" class="jitsi-box"><p class="muted center">Φόρτωση βιντεοκλήσης…</p></div>
+  <p class="hint">Αν δεν φαίνεται εικόνα/ήχος, επίτρεψε κάμερα και μικρόφωνο στον browser (εικονίδιο δίπλα στη διεύθυνση).</p>
+{% else %}
+  <div class="card center stack">
+    <p>Η βιντεοκλήση γίνεται στο <b>Jitsi Meet</b> και ανοίγει σε νέα καρτέλα (στο κινητό, στην εφαρμογή Jitsi Meet αν είναι εγκατεστημένη).</p>
+    {% if mod %}<p class="small">Ως καθηγητής, την πρώτη φορά θα σου ζητηθεί σύνδεση (Google/GitHub/Facebook) για να γίνεις συντονιστής. Οι υπόλοιποι περιμένουν στην αίθουσα αναμονής μέχρι να μπεις.</p>{% endif %}
+    <a class="btn primary big" id="open-public" href="{{ public_url }}#userInfo.displayName=%22{{ current_user.full_name|urlencode }}%22&config.prejoinConfig.enabled=true" target="_blank" rel="noopener">🎥 Άνοιγμα βιντεοκλήσης</a>
+    <p class="muted small">Δεν έχεις εγκατεστημένη εφαρμογή; Λειτουργεί και από τον browser (Chrome, Safari).</p>
+  </div>
+{% endif %}
+
+{% if mod and people %}<div class="card"><h2>Συνδέθηκαν</h2>
+  {% for name, mins in people %}<span class="badge ok">{{ name }} · {{ mins }}'</span> {% endfor %}
+  {% if cfg.mode == 'public' %}<p class="hint">Στο meet.jit.si καταγράφεται όποιος πάτησε «Άνοιγμα», όχι η ακριβής διάρκεια.</p>{% endif %}</div>{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if state == 'open' %}
+<script>
+  const evURL = "{{ url_for('meet.event', mid=m.id) }}";
+  const send = ev => fetch(evURL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ev}), keepalive: true});
+  {% if cfg.embed %}
+  const s = document.createElement('script'); s.src = "{{ cfg.script }}";
+  s.onload = () => {
+    const box = document.getElementById('jitsi'); box.innerHTML = '';
+    const api = new JitsiMeetExternalAPI("{{ cfg.domain }}", {
+      roomName: {{ room_name|tojson }}, parentNode: box, width: '100%', height: '100%', lang: 'el',
+      {% if token %}jwt: {{ token|tojson }},{% endif %}
+      userInfo: {displayName: {{ current_user.full_name|tojson }}},
+      configOverwrite: {
+        subject: {{ m.title|tojson }}, disableDeepLinking: true, prejoinConfig: {enabled: true},
+        startWithAudioMuted: {{ 'false' if mod else 'true' }}, startWithVideoMuted: {{ 'false' if mod else 'true' }},
+        enableWelcomePage: false, disableInviteFunctions: true, fileRecordingsEnabled: false, liveStreamingEnabled: false,
+        transcription: {enabled: false}, hideConferenceSubject: false
+      },
+      interfaceConfigOverwrite: {SHOW_JITSI_WATERMARK: false, SHOW_WATERMARK_FOR_GUESTS: false, MOBILE_APP_PROMO: false}
+    });
+    api.addListener('videoConferenceJoined', () => send('joined'));
+    api.addListener('videoConferenceLeft', () => { send('left'); {% if not mod %}location.href = "{{ url_for('meet.my') }}";{% endif %} });
+    {% if mod %}api.addListener('participantJoined', () => {});{% endif %}
+    window.addEventListener('pagehide', () => send('left'));
+  };
+  s.onerror = () => { document.getElementById('jitsi').innerHTML = '<p class="flash error">Δεν ήταν δυνατή η σύνδεση με τον server βιντεοκλήσεων ({{ cfg.domain }}). Έλεγξε τη σύνδεση στο internet ή τις Ρυθμίσεις.</p>'; };
+  document.head.appendChild(s);
+  {% else %}
+  document.getElementById('open-public').addEventListener('click', () => send('joined'));
+  {% endif %}
+</script>
+{% endif %}
+{% endblock %}

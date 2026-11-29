@@ -1,0 +1,15 @@
+<div class="row">
+  <label style="flex:2">Τίτλος <input name="title" value="{{ qz.title if qz else '' }}" placeholder="π.χ. Τεστ Κεφ. 3"></label>
+  <label style="max-width:150px">Διάρκεια (λεπτά) <input name="duration_min" inputmode="numeric" value="{{ qz.duration_min if qz and qz.duration_min else '' }}" placeholder="χωρίς όριο"></label>
+</div>
+<div class="row">
+  <label>Ανοίγει <input type="datetime-local" name="opens" value="{{ qz.opens if qz and qz.opens else '' }}"></label>
+  <label>Κλείνει <input type="datetime-local" name="closes" value="{{ qz.closes if qz and qz.closes else '' }}"></label>
+  <label>Αποτελέσματα στον μαθητή
+    <select name="show_results">
+      {% for v, l in [('submit','Αμέσως μετά την υποβολή'),('close','Μετά το κλείσιμο του τεστ'),('never','Μόνο ο βαθμός στο βαθμολόγιο')] %}
+      <option value="{{ v }}" {{ 'selected' if qz and qz.show_results == v }}>{{ l }}</option>{% endfor %}
+    </select></label>
+</div>
+<label class="check"><input type="checkbox" name="shuffle" value="1" {{ 'checked' if qz and qz.shuffle }}> Ανακατεμένη σειρά ερωτήσεων για κάθε μαθητή</label>
+<label>Οδηγίες προς τους μαθητές <textarea name="instructions" rows="2">{{ qz.instructions if qz else '' }}</textarea></label>

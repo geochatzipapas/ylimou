@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Διόρθωση από φωτογραφία · {{ qz.title }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('quiz.edit', cid=c.id, qzid=qz.id) }}">← {{ qz.title }}</a>
+<h1>📷 Έντυπο τεστ – διόρθωση από φωτογραφία</h1>
+{% if not available %}<div class="flash error">Λείπει η βιβλιοθήκη OpenCV. Τρέξε ξανά το run.bat / run.sh για να εγκατασταθεί.</div>{% endif %}
+{% if not n_sheet %}<div class="flash error">Το τεστ δεν έχει ερωτήσεις Σωστό/Λάθος ή πολλαπλής επιλογής για το φύλλο απαντήσεων.</div>{% endif %}
+<div class="layout">
+  <div class="card stack">
+    <h2>1. Τύπωσε τα φύλλα</h2>
+    <p>Ένα φύλλο για κάθε μαθητή, με το όνομά του και QR. Περιέχει {{ n_sheet }} από τις {{ n_total }} ερωτήσεις (Σ/Λ και πολλαπλής επιλογής){% if n_total > n_sheet %}· οι υπόλοιπες γράφονται στην κόλλα και τις βαθμολογείς εσύ{% endif %}.</p>
+    <div class="row-btns"><a class="btn primary" href="{{ url_for('omr.sheets', cid=c.id, qzid=qz.id) }}" target="_blank">🖨 Φύλλα για όλο το τμήμα ({{ students|length }})</a></div>
+    <details class="mini"><summary>Φύλλο για έναν μαθητή</summary>
+      {% for s in students %}<a class="small" href="{{ url_for('omr.sheets', cid=c.id, qzid=qz.id, sid=s.id) }}" target="_blank">{{ s.full_name }}</a>{{ ' · ' if not loop.last }}{% endfor %}</details>
+    <p class="hint">Εκτύπωση σε A4 στο <b>100%</b> (όχι «προσαρμογή στη σελίδα»). Οι μαθητές μαυρίζουν εντελώς ένα κυκλάκι ανά ερώτηση.</p>
+    <h2>2. Ανέβασε τις φωτογραφίες</h2>
+    <form method="post" enctype="multipart/form-data" class="stack" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='⏳ Διαβάζονται…'">
+      <input type="file" name="photos" accept="image/*,.pdf" multiple required>
+      <button class="btn primary">Διόρθωση</button>
+    </form>
+    <p class="hint">Φωτογραφίες από κινητό (όλο το φύλλο να φαίνεται, με τα 4 μαύρα τετράγωνα, χωρίς σκιές) ή σκαναρισμένο PDF με όλα τα φύλλα. Η σειρά δεν παίζει ρόλο: ο μαθητής αναγνωρίζεται από το QR. Αν ανεβάσεις ξανά το ίδιο φύλλο, οι απαντήσεις ενημερώνονται.</p>
+  </div>
+  <div class="card">
+    <h2>Αποτελέσματα</h2>
+    {% if results %}
+      {% for r in results %}
+      <div class="omr-res {{ 'ok' if r.ok else 'bad' }}">
+        {% if r.ok %}
+          <b>✓ {{ r.student }}</b> · βαθμός {{ r.score|round(1) }} {% if r.status == 'submitted' %}<span class="badge">εκκρεμούν ερωτήσεις ανάπτυξης</span>{% endif %}
+          <div class="small">Διαβάστηκαν {{ r.n }} απαντήσεις{% if r.blank %} · {{ r.blank }} κενές{% endif %}{% for L, f in r.flags.items() %} · <b class="debt">{{ L }}: {{ f }}</b>{% endfor %}</div>
+          <div class="small"><a href="{{ url_for('quiz.review', cid=c.id, qzid=qz.id, aid=r.aid) }}">Έλεγχος / διόρθωση →</a> <span class="muted">({{ r.file }})</span></div>
+        {% else %}<b>✗ {{ r.file }}</b><div class="small">{{ r.error }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <p class="hint">Στο «Έλεγχος» βλέπεις τη φωτογραφία δίπλα στις απαντήσεις. Όπου υπάρχει αβέβαιη σήμανση, έλεγξέ την και βάλε βαθμό με το χέρι.</p>
+    {% else %}<p class="muted">Ανέβασε φωτογραφίες για να εμφανιστούν τα αποτελέσματα. Μετά δες τα όλα στο <a href="{{ url_for('quiz.results', cid=c.id, qzid=qz.id) }}">📊 Αποτελέσματα</a>.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ r.student_name }} · {{ r.label }}{% endblock %}
+{% block content %}
+<div class="no-print row-btns" style="margin-bottom:10px">
+  {% if editable %}<a class="btn ghost" href="{{ url_for('rep.index') }}">← Έλεγχοι προόδου</a>{% endif %}
+  <button class="btn primary" onclick="print()">🖨 Εκτύπωση / PDF</button>
+  {% if editable %}{% if r.published %}<span class="badge ok">Δημοσιεύτηκε {{ r.published }}</span>{% else %}<span class="badge">Πρόχειρη – δεν τη βλέπουν οι γονείς</span>{% endif %}{% endif %}
+</div>
+<form method="post" class="report">
+  <div class="rep-head">
+    <div><div class="rep-school">{{ s.school_name or 'Φροντιστήριο' }}</div><h1>Έλεγχος προόδου</h1><div class="muted">{{ r.label }} · {{ r.start[8:10] }}/{{ r.start[5:7] }} – {{ r.end[8:10] }}/{{ r.end[5:7] }}/{{ r.end[:4] }}</div></div>
+    <div class="rep-student"><span class="muted small">Μαθητής/τρια</span><b>{{ r.student_name }}</b></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Μέσος όρος</span><b>{{ fmt(tot.avg) if tot.avg is not none else '—' }}<small class="muted">/20</small></b></div>
+    <div class="kpi"><span>Παρουσίες</span><b>{{ (tot.rate|round|int ~ '%') if tot.rate is not none else '—' }}</b></div>
+    <div class="kpi"><span>Απουσίες</span><b>{{ tot.absences }}</b></div>
+  </div>
+  {% for b in blocks %}
+  <section class="rep-sub">
+    <div class="rep-sub-head"><h2>{{ b.c.subject_name }}</h2><span class="muted small">{{ b.c.name }}{% if b.c.teacher_name %} · {{ b.c.teacher_name }}{% endif %}</span>
+      <span class="spacer"></span>
+      <b class="rep-avg">{{ fmt(b.avg) if b.avg is not none else '—' }}<small>/20</small></b>
+      {% if b.avg is not none and b.prev_avg is not none %}<span class="small {{ 'up' if b.avg >= b.prev_avg else 'down' }}">{{ '▲' if b.avg >= b.prev_avg else '▼' }} από {{ fmt(b.prev_avg) }}</span>{% endif %}</div>
+    <div class="rep-grid">
+      <div>
+        {% if b.grades %}<table class="table small"><tr><th>Ημ/νία</th><th>Αξιολόγηση</th><th class="num">Βαθμός</th></tr>
+          {% for gr in b.grades %}<tr><td>{{ (gr.date or '')[8:10] }}/{{ (gr.date or '')[5:7] }}</td><td>{{ gr.title }} <span class="muted">· {{ gr.kind }}</span></td><td class="num">{{ fmt(gr.value) }}/{{ fmt(gr.max_value) }}</td></tr>{% endfor %}</table>
+        {% else %}<p class="muted small">Χωρίς βαθμούς στην περίοδο.</p>{% endif %}
+        <p class="small">Μαθήματα: {{ b.lessons }} · Απουσίες: {{ b.counts['απών'] }}{% if b.counts['δικαιολογημένη'] %} (+{{ b.counts['δικαιολογημένη'] }} δικαιολογημένες){% endif %}{% if b.counts['καθυστέρηση'] %} · Καθυστερήσεις: {{ b.counts['καθυστέρηση'] }}{% endif %}{% if b.practice %} · Εξασκήσεις: {{ b.practice }}{% endif %}</p>
+      </div>
+      <div>
+        {% if b.ev %}
+          {% for k, lab in CRITERIA %}{% if b.ev[k] %}<div class="crit"><span>{{ lab }}</span><span class="dots">{% for i in range(1, 6) %}<i class="{{ 'on' if i <= b.ev[k] }}"></i>{% endfor %}</span></div>{% endif %}{% endfor %}
+          {% if b.ev.comment %}<p class="rep-comment">«{{ b.ev.comment }}»</p>{% endif %}
+        {% endif %}
+        {% if b.trend|length > 1 %}<div class="chart-box" data-chart="line" data-values='{{ b.trend|tojson }}' data-opts='{"max":20}'></div>{% endif %}
+      </div>
+    </div>
+    {% if editable %}<label class="no-print small">Επιπλέον σημείωση για {{ b.c.subject_name }} <input name="c_{{ b.c.id }}" value="{{ comments.get(b.c.id|string, '') }}"></label>
+    {% elif comments.get(b.c.id|string) %}<p class="rep-comment">{{ comments.get(b.c.id|string) }}</p>{% endif %}
+  </section>
+  {% else %}<p class="muted">Ο μαθητής δεν είναι γραμμένος σε τμήματα.</p>{% endfor %}
+  <section class="rep-sub">
+    <h2>Γενικό σχόλιο</h2>
+    {% if editable %}
+      <textarea name="general" id="general" rows="4" class="no-print">{{ r.general }}</textarea>
+      {% if has_ai %}<button type="button" class="btn small no-print" id="sugg" data-url="{{ url_for('rep.suggest', rid=r.id) }}">✨ Πρόταση AI</button>{% endif %}
+      <div class="print-only">{{ r.general }}</div>
+    {% else %}<p>{{ r.general or '—' }}</p>{% endif %}
+  </section>
+  <div class="rep-sign"><div>Η Διεύθυνση</div><div>Ο/Η γονέας/κηδεμόνας</div></div>
+  {% if editable %}<div class="row-btns no-print"><button class="btn" name="act" value="save">💾 Αποθήκευση</button>
+    {% if not r.published %}<button class="btn primary" name="act" value="publish" data-confirm="Δημοσίευση στους γονείς ({{ parents|length }});">📢 Δημοσίευση στους γονείς</button>{% endif %}</div>{% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+<script>
+  const b = document.getElementById('sugg');
+  b && b.addEventListener('click', async () => { b.disabled = true; b.textContent = '⏳';
+    const r = await (await fetch(b.dataset.url, {method: 'POST'})).json();
+    if (r.ok) document.getElementById('general').value = r.text; else alert(r.error);
+    b.disabled = false; b.textContent = '✨ Πρόταση AI'; });
+</script>
+{% endblock %}

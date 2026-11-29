@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block title %}{{ subject.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="crumb" href="{{ url_for('index') }}">← Μαθήματα</a>
+    <h1>{% if info %}<span class="sc-icon">{{ info.icon }}</span> {% endif %}{{ subject.name }}
+        <small class="muted">{{ subject.grade }}</small></h1>
+    {% if fields %}
+    <div class="field-pills">
+      {% for key, f in fields %}<span class="pill" style="--fc: {{ f.color }}">{{ f.short }} · {{ f.name }}</span>{% endfor %}
+      <span class="pill exam-pill">Πανελλαδικά εξεταζόμενο</span>
+    </div>
+    {% endif %}
+  </div>
+  <div class="head-actions">
+    <form method="post" action="{{ url_for('toggle_mine', sid=subject.id) }}" class="inline">
+      <button class="btn {{ 'primary' if mine else '' }}" title="Εμφάνιση στα «Τα μαθήματά μου»">{{ '★ Στα μαθήματά μου' if mine else '☆ Προσθήκη στα μαθήματά μου' }}</button>
+    </form>
+    {% if subject.slug == 'pliroforiki' %}<a class="btn primary" href="{{ url_for('glossa_editor') }}">💻 Editor ΓΛΩΣΣΑΣ</a>{% endif %}
+    <a class="btn" href="{{ url_for('past_exams', sid=subject.id) }}">📜 Θέματα εξετάσεων ({{ n_past }})</a>
+    <a class="btn" href="{{ url_for('bank', sid=subject.id) }}">Τράπεζα θεμάτων ({{ n_bank }})</a>
+    {% if not subject.slug %}
+    <form method="post" action="{{ url_for('delete_subject', sid=subject.id) }}"
+          data-confirm="Διαγραφή μαθήματος με όλη την ύλη, τα έγγραφα και τις ερωτήσεις;">
+      <button class="btn danger ghost">Διαγραφή</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="layout">
+  <!-- ============ ΑΡΙΣΤΕΡΑ: ΥΛΗ ============ -->
+  <div class="col-main">
+    <div class="card">
+      <div class="card-head">
+        <h2>1 · Ύλη</h2>
+        <details class="inline-details">
+          <summary class="btn small">+ Ανέβασμα ύλης</summary>
+          <form class="upload" method="post" enctype="multipart/form-data" action="{{ url_for('upload', sid=subject.id) }}">
+            <select name="kind">
+              <option value="ύλη">Ύλη: βιβλία, σημειώσεις, ασκήσεις</option>
+              <option value="θέματα">Θέματα εξετάσεων (Πανελλαδικές, παλιά διαγωνίσματα)</option>
+            </select>
+            <input type="file" name="files" multiple accept=".pdf,.docx,.txt,.md" required>
+            <button class="btn primary small">Ανέβασμα</button>
+            <p class="hint">PDF, Word, TXT ή Markdown. Τα κεφάλαια/ενότητες εντοπίζονται αυτόματα
+              από τους τίτλους (π.χ. «Κεφάλαιο 2», «2.1 …» ή επικεφαλίδες Word).</p>
+          </form>
+        </details>
+      </div>
+
+      {% if not sections %}
+        <div class="empty">
+          <p>Δεν υπάρχει ακόμη ύλη. Ανέβασε ένα αρχείο ή επικόλλησε κείμενο παρακάτω.</p>
+        </div>
+      {% else %}
+      <form id="mainform" method="post" action="{{ url_for('action', sid=subject.id) }}" data-busy>
+        <div class="toolbar">
+          <input type="search" class="tree-search" id="tree-search" placeholder="Αναζήτηση ενότητας…">
+          <button type="button" class="btn small" onclick="selAll(false)">Καμία</button>
+          {% if class_id %}<button type="button" class="btn small" onclick="selTaught()">Μόνο διδαγμένα</button>{% endif %}
+          <span class="muted" id="selcount">0 επιλεγμένες</span>
+        </div>
+        {% for group in sections|groupby('source') %}
+        {% set m = materials|selectattr('filename', 'equalto', group.grouper)|first if group.grouper else none %}
+        <details class="tree-group" {{ 'open' if loop.length == 1 }}>
+          <summary>
+            <input type="checkbox" class="group-check" title="Επιλογή όλου του αρχείου" onclick="event.stopPropagation()">
+            📘 {{ group.grouper or 'Ενότητες που προστέθηκαν με επικόλληση' }}
+            <span class="muted gcount" data-count>{{ group.list|length }} ενότητες</span>
+            {% if m %}<button type="button" class="x" title="Διαγραφή αρχείου" data-del="{{ url_for('delete_material', mid=m.id) }}" data-name="{{ m.filename }}">×</button>{% endif %}
+          </summary>
+          <ul class="tree">
+          {% for s in group.list %}
+          <li class="lvl{{ s.level }}" data-level="{{ s.level }}">
+            <label>
+              <input type="checkbox" name="section_ids" value="{{ s.id }}" data-taught="{{ 1 if s.id in taught else 0 }}">
+              <span class="code">{{ s.code }}</span> {{ s.title }}
+              {% if s.id in taught %}<span class="badge ok">✓ διδάχθηκε</span>{% endif %}
+              <span class="muted size">{{ (s.content|length / 1000)|round(1) }}k</span>
+            </label>
+            <span class="row-actions">
+              <a href="{{ url_for('edit_section', secid=s.id) }}" title="Επεξεργασία">✎</a>
+              <button formaction="{{ url_for('merge_section', secid=s.id) }}" formmethod="post" data-nobusy
+                      title="Συγχώνευση με την προηγούμενη" formnovalidate>⤒</button>
+              <button formaction="{{ url_for('delete_section', secid=s.id) }}" formmethod="post" data-nobusy
+                      title="Διαγραφή" onclick="return confirm('Διαγραφή ενότητας;')">×</button>
+            </span>
+          </li>
+          {% endfor %}
+          </ul>
+        </details>
+        {% endfor %}
+
+        <!-- ============ ΤΜΗΜΑ / ΠΡΟΟΔΟΣ ============ -->
+        <div class="class-bar">
+          <label>Τμήμα:
+            <select name="class_id" onchange="location='?class_id='+this.value">
+              <option value="">— χωρίς τμήμα —</option>
+              {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if c.id == class_id }}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </label>
+          {% if class_id %}
+            <button class="btn small" name="action" value="mark_taught" data-nobusy>✓ Σημείωσε ως διδαγμένα</button>
+            <button class="btn small ghost" name="action" value="unmark_taught" data-nobusy>Αναίρεση</button>
+          {% endif %}
+        </div>
+
+        <!-- ============ ΠΑΡΑΓΩΓΗ ============ -->
+        <h2 class="mt">2 · Τι θέλεις να βγει;</h2>
+        <div class="kinds">
+          <label class="kind"><input type="radio" name="kind" value="notes" checked><span>📝<b>Σημειώσεις</b></span></label>
+          <label class="kind"><input type="radio" name="kind" value="syllabus"><span>📋<b>Ύλη διαγωνίσματος</b></span></label>
+          <label class="kind"><input type="radio" name="kind" value="exam"><span>🧪<b>Διαγώνισμα + Λύσεις</b></span></label>
+        </div>
+
+        <div class="opts" data-for="notes">
+          <label>Είδος
+            <select name="note_style">
+              {% for k, v in note_styles.items() %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+
+        <div class="opts" data-for="syllabus exam">
+          <label>Ημερομηνία διαγωνίσματος <input name="exam_date" value="{{ today }}"></label>
+        </div>
+
+        <div class="opts" data-for="exam">
+          <label>Τίτλος <input name="title" placeholder="π.χ. Διαγώνισμα Κεφ. 2"></label>
+          <label>Δομή
+            <select name="structure">
+              {% for k, v in structures.items() %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Δυσκολία
+            <select name="difficulty">
+              <option>εύκολη</option><option selected>μέτρια</option><option>δύσκολη</option><option>επιπέδου Πανελληνίων</option>
+            </select>
+          </label>
+          <label>Διάρκεια (λεπτά) <input name="duration" value="120" inputmode="numeric"></label>
+          <label>Εκδοχές
+            <select name="versions"><option value="1">Μία</option><option value="2">Δύο (Ομάδα Α / Β)</option></select>
+          </label>
+          <label>Ερωτήσεις
+            <select name="source">
+              <option value="new">Νέες ερωτήσεις</option>
+              <option value="bank">Από την τράπεζα (που δεν έχει δει το τμήμα)</option>
+              {% if n_past %}<option value="past">Πραγματικά θέματα εξετάσεων (επιλογή από AI)</option>{% endif %}
+            </select>
+          </label>
+        </div>
+
+        {% if info %}
+        <details class="opts profile" data-for="exam">
+          <summary>Δομή Πανελλαδικών για {{ subject.name }}</summary>
+          <p>{{ info.exam }}</p>
+        </details>
+        {% endif %}
+
+        <label class="full">Επιπλέον οδηγίες (προαιρετικά)
+          <textarea name="extra" rows="2" placeholder="{{ info.hint if info else 'π.χ. Έμφαση στους ορισμούς' }}"></textarea>
+        </label>
+
+        {% if ai_list %}
+        <div class="ai-choice">
+          <label>Δημιουργία με
+            <select name="ai">
+              <option value="">Αυτόματα ({{ provider }})</option>
+              {% for k, v in ai_list %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="check opts" data-for="exam" {% if ai_list|length < 2 %}title="Χρειάζονται δύο AI στις Ρυθμίσεις"{% endif %}>
+            <input type="checkbox" name="review" value="1" {{ 'checked' if settings.ai_review == '1' and ai_list|length > 1 }}
+                   {{ 'disabled' if ai_list|length < 2 }}>
+            Έλεγχος λύσεων από το δεύτερο AI
+          </label>
+          {% if n_past %}
+          <label class="check opts" data-for="exam">
+            <input type="checkbox" name="style_ref" value="1" checked>
+            Ύφος και δυσκολία όπως στα πραγματικά θέματα ({{ n_past }})
+          </label>
+          {% endif %}
+        </div>
+        <button class="btn primary big" name="action" value="generate">✨ Δημιουργία</button>
+        {% else %}
+        <div class="flash error">Για να φτιαχτούν σημειώσεις, ύλη και διαγωνίσματα χρειάζεται AI.
+          Βάλε κλειδί Gemini ή Grok στις <a href="{{ url_for('settings_page') }}">Ρυθμίσεις</a>.</div>
+        <button class="btn primary big" name="action" value="generate" disabled>✨ Δημιουργία</button>
+        {% endif %}
+      </form>
+      {% endif %}
+
+      <details class="paste">
+        <summary>Επικόλληση κειμένου ως νέα ενότητα</summary>
+        <form method="post" action="{{ url_for('add_section', sid=subject.id) }}" class="stack">
+          <div class="row">
+            <input name="code" placeholder="Κωδικός (π.χ. 2.3)" style="max-width:9rem">
+            <input name="title" placeholder="Τίτλος ενότητας" required>
+            <select name="level" style="max-width:9rem"><option value="1">Κεφάλαιο</option><option value="2">Ενότητα</option><option value="3">Υποενότητα</option></select>
+          </div>
+          <textarea name="content" rows="6" placeholder="Κείμενο ύλης…" required></textarea>
+          <button class="btn small">Προσθήκη</button>
+        </form>
+      </details>
+    </div>
+  </div>
+
+  <!-- ============ ΔΕΞΙΑ ============ -->
+  <aside class="col-side">
+    <div class="card">
+      <h2>Τα τμήματά μου</h2>
+      <ul class="plain">
+        {% for c in classes %}
+        <li>
+          <a href="{{ url_for('school.class_page', cid=c.id) }}" class="{{ 'active' if c.id == class_id }}">👥 {{ c.name }} <span class="muted small">({{ c.n_students }})</span></a>
+          <form method="post" action="{{ url_for('delete_class', cid=c.id) }}" data-confirm="Διαγραφή τμήματος μαζί με παρουσίες, βαθμούς και εργασίες;" class="inline">
+            <button class="x">×</button>
+          </form>
+        </li>
+        {% else %}<li class="muted">Κανένα τμήμα ακόμη.</li>{% endfor %}
+      </ul>
+      <form method="post" action="{{ url_for('add_class', sid=subject.id) }}" class="row">
+        <input name="name" placeholder="π.χ. Γ1 Τρίτη-Πέμπτη" required>
+        <button class="btn small">+</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Έγγραφα</h2>
+      <ul class="docs">
+        {% for d in docs %}
+        <li>
+          <span class="tag {{ d.kind }}">{{ KIND_LABELS[d.kind] }}</span>
+          <a href="{{ url_for('document', did=d.id) }}">{{ d.title }}</a>
+          <span class="muted small">{{ d.created[:10] }}{% if d.class_name %} · {{ d.class_name }}{% endif %}</span>
+        </li>
+        {% else %}<li class="muted">Δεν έχουν δημιουργηθεί έγγραφα.</li>{% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const boxes = () => [...document.querySelectorAll('input[name=section_ids]')];
+  function count() {
+    const n = boxes().filter(b => b.checked).length;
+    const el = document.getElementById('selcount'); if (el) el.textContent = n + ' επιλεγμένες';
+  }
+  function selAll(v) { boxes().forEach(b => b.checked = v); syncGroups(); count(); }
+  // Επιλογή ολόκληρου αρχείου / ενημέρωση της ένδειξης της ομάδας
+  function syncGroups() {
+    document.querySelectorAll('.tree-group').forEach(g => {
+      const bs = [...g.querySelectorAll('input[name=section_ids]')], n = bs.filter(b => b.checked).length;
+      const gc = g.querySelector('.group-check');
+      gc.checked = n === bs.length && n > 0; gc.indeterminate = n > 0 && n < bs.length;
+      g.querySelector('[data-count]').textContent = n ? `${n} / ${bs.length} επιλεγμένες` : `${bs.length} ενότητες`;
+    });
+  }
+  document.querySelectorAll('.group-check').forEach(gc => gc.addEventListener('change', () => {
+    gc.closest('.tree-group').querySelectorAll('input[name=section_ids]').forEach(b => b.checked = gc.checked);
+    syncGroups(); count();
+  }));
+  document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    if (!confirm(`Διαγραφή του «${b.dataset.name}» και όλων των ενοτήτων του;`)) return;
+    const f = document.createElement('form'); f.method = 'post'; f.action = b.dataset.del;
+    document.body.appendChild(f); f.submit();
+  }));
+  // Αναζήτηση ενότητας
+  const ts = document.getElementById('tree-search');
+  if (ts) ts.addEventListener('input', () => {
+    const norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const q = norm(ts.value.trim());
+    document.querySelectorAll('.tree-group').forEach(g => {
+      let any = false;
+      g.querySelectorAll('.tree li').forEach(li => {
+        const ok = !q || norm(li.textContent).includes(q);
+        li.style.display = ok ? '' : 'none'; any ||= ok;
+      });
+      g.style.display = any ? '' : 'none';
+      if (q) g.open = any;
+    });
+  });
+  function selTaught() { boxes().forEach(b => b.checked = b.dataset.taught === '1'); syncGroups(); count(); }
+  // Επιλογή κεφαλαίου => επιλογή και των υποενοτήτων του
+  boxes().forEach((b, i, all) => b.addEventListener('change', () => {
+    const lvl = +b.closest('li').dataset.level;
+    for (let j = i + 1; j < all.length; j++) {
+      if (+all[j].closest('li').dataset.level <= lvl) break;
+      all[j].checked = b.checked;
+    }
+    syncGroups(); count();
+  }));
+  // Εμφάνιση επιλογών ανάλογα με το είδος
+  function showOpts() {
+    const k = document.querySelector('input[name=kind]:checked')?.value;
+    document.querySelectorAll('.opts').forEach(o => o.style.display = o.dataset.for.split(' ').includes(k) ? '' : 'none');
+  }
+  document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', showOpts));
+  showOpts(); count();
+</script>
+{% endblock %}

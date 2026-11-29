@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Διόρθωση · {{ student.full_name }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('quiz.results', cid=c.id, qzid=qz.id) }}">← Αποτελέσματα</a>
+<h1>{{ student.full_name }} <small class="muted">{{ qz.title }} · υποβλήθηκε {{ fmt_dt(att.submitted) }}</small></h1>
+{% if omr_image_exists(att.id) %}<details class="card" open><summary><b>📷 Φωτογραφία φύλλου</b></summary>
+  <img src="{{ url_for('omr.image', aid=att.id) }}" alt="Φύλλο απαντήσεων" class="omr-img"></details>{% endif %}
+<form method="post" class="stack">
+  {% for q in questions %}{% set r = res.get(q.label, {}) %}{% set a = answers.get(q.label) %}
+  <div class="card qedit">
+    <div class="qhead"><b>{{ q.label }}.</b> <span class="muted small">{{ '%g'|format(q.points) }} μον.</span>
+      {% if r.get('auto') is not none %}<span class="badge {{ 'ok' if r.auto == q.points else '' }}">αυτόματα: {{ fmt(r.auto) }}</span>{% endif %}</div>
+    {% if not (q.type == 'fill' and qt.is_structured(q)) %}<div class="qtext">{{ q.text | md }}</div>{% endif %}
+    {% include "quiz/_answer.html" %}
+    <details><summary class="subtle">Ενδεικτική απάντηση</summary><div class="sub-box">{{ q.answer | md }}</div></details>
+    <div class="row" style="margin-top:8px">
+      <label style="max-width:150px">Βαθμός {{ '(παράκαμψη)' if r.get('auto') is not none else '' }}
+        <input name="m_{{ q.label }}" id="m_{{ q.label }}" value="{{ fmt(r.manual) if r.get('manual') is not none else '' }}" inputmode="decimal" placeholder="{{ fmt(r.auto) if r.get('auto') is not none else '' }}"></label>
+      <label style="flex:3">Σχόλιο <input name="c_{{ q.label }}" id="c_{{ q.label }}" value="{{ r.comment or '' }}"></label>
+      {% if has_ai and r.get('auto') is none %}<button type="button" class="btn small" data-suggest="{{ url_for('quiz.suggest_score', cid=c.id, qzid=qz.id, aid=att.id, label=q.label) }}" data-l="{{ q.label }}">✨ Πρόταση AI</button>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  <button class="btn primary big">💾 Αποθήκευση διόρθωσης</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-suggest]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true; const t = b.textContent; b.textContent = '⏳';
+    try {
+      const r = await (await fetch(b.dataset.suggest, {method: 'POST'})).json();
+      if (r.ok) { document.getElementById('m_' + b.dataset.l).value = String(r.score).replace('.', ',');
+                  document.getElementById('c_' + b.dataset.l).value = r.comment; } else alert(r.error);
+    } finally { b.disabled = false; b.textContent = t; }
+  }));
+</script>
+{% endblock %}

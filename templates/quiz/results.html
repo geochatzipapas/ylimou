@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Αποτελέσματα · {{ qz.title }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('quiz.edit', cid=c.id, qzid=qz.id) }}">← {{ qz.title }}</a>
+<h1>📊 Αποτελέσματα <small class="muted">{{ qz.title }} · άριστα {{ '%g'|format(total) }}</small></h1>
+<div class="layout">
+  <div class="card">
+    <div class="table-wrap"><table class="table">
+      <tr><th>Μαθητής</th><th>Κατάσταση</th><th>Υποβολή</th><th class="num">Βαθμός</th><th></th></tr>
+      {% for s in students %}{% set a = atts.get(s.id) %}
+      <tr><td>{{ s.full_name }}</td>
+        <td>{% if not a %}<span class="muted">δεν ξεκίνησε</span>
+            {% elif a.status == 'in_progress' %}<span class="badge">γράφει τώρα</span>
+            {% elif a.status == 'submitted' %}<span class="badge">προς διόρθωση</span>
+            {% else %}<span class="badge ok">βαθμολογήθηκε</span>{% endif %}</td>
+        <td class="small">{{ fmt_dt(a.submitted) if a and a.submitted else '—' }}</td>
+        <td class="num"><b>{{ fmt(a.score) if a and a.score is not none else '—' }}</b></td>
+        <td class="row-btns">{% if a and a.status != 'in_progress' %}<a class="btn small" href="{{ url_for('quiz.review', cid=c.id, qzid=qz.id, aid=a.id) }}">{{ 'Διόρθωση' if a.status == 'submitted' else 'Προβολή' }}</a>{% endif %}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+  <div class="card"><h2>Επιτυχία ανά ερώτηση <small class="muted">%</small></h2>
+    <div class="chart-box" data-chart="bars" data-values='{{ stats|tojson }}' data-opts='{"max":100,"unit":"%"}'></div>
+    <p class="hint">Οι ερωτήσεις με χαμηλό ποσοστό δείχνουν τι χρειάζεται επανάληψη.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

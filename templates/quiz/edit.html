@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ qz.title }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('quiz.index', cid=c.id) }}">← {{ c.name }} · Τεστ</a>
+<div class="page-head"><h1>🧪 {{ qz.title }} {% if qz.published %}<span class="badge ok">δημοσιευμένο</span>{% else %}<span class="badge">πρόχειρο</span>{% endif %}</h1>
+  <div class="row-btns"><a class="btn" href="{{ url_for('omr.index', cid=c.id, qzid=qz.id) }}">📷 Έντυπο / φωτογραφία</a>
+  <a class="btn" href="{{ url_for('quiz.results', cid=c.id, qzid=qz.id) }}">📊 Αποτελέσματα</a></div></div>
+<form method="post" class="stack" id="qform">
+  <div class="card stack">{% include "quiz/_settings.html" %}</div>
+  <div class="card">
+    <div class="card-head"><h2>Ερωτήσεις <small class="muted">{{ questions|length }} · σύνολο {{ '%g'|format(total) }} μονάδες</small></h2></div>
+    {% for q in questions %}
+    <div class="qedit">
+      <div class="qhead"><b>{{ q.label }}.</b> <span class="tag">{{ QTYPES.get(q.type, q.type) }}</span>
+        {% if is_auto(q) %}<span class="badge ok">αυτόματη διόρθωση</span>{% elif q.code %}<span class="badge">βάλε τιμές ελέγχου για αυτόματη διόρθωση</span>{% else %}<span class="badge">διορθώνεις εσύ</span>{% endif %}
+        <span class="spacer"></span>
+        <label class="pts">μονάδες <input name="pts_{{ q.label }}" value="{{ '%g'|format(q.points) }}" inputmode="decimal"></label></div>
+      <div class="qtext">{{ (qt.answer_text(q.text) if q.type == 'fill' else q.text) | md }}</div>
+      {% if q.type == 'tf' %}
+        <div class="status-pick">Σωστή απάντηση:
+          {% for v, l in [('Σ','Σωστό'),('Λ','Λάθος')] %}<label><input type="radio" name="key_{{ q.label }}" value="{{ v }}" {{ 'checked' if q.key == v }}><span class="p">{{ l }}</span></label>{% endfor %}</div>
+      {% elif q.type == 'mc' %}
+        <div class="stack" style="gap:4px">{% for o in q.options %}
+          <label class="check"><input type="radio" name="key_{{ q.label }}" value="{{ loop.index0 }}" {{ 'checked' if q.key == loop.index0 }}> {{ GREEK[loop.index0] }}. {{ o|mdi }}</label>{% endfor %}</div>
+      {% elif q.type == 'num' %}
+        {% set ns = qt.num_spec(q) %}
+        <div class="row num-key">
+          <label>Σωστό αποτέλεσμα <input name="num_{{ q.label }}" value="{{ q.options[0] if q.options else '' }}" inputmode="decimal"></label>
+          <label>Ανοχή <input name="tol_{{ q.label }}" value="{{ ns[1] }}" placeholder="1% ή 0,01"></label>
+          <label>Μονάδα <input name="unit_{{ q.label }}" value="{{ ns[2] }}" placeholder="π.χ. m/s"></label>
+        </div>
+        <details><summary class="subtle">Λύση</summary><div class="sub-box">{{ q.answer | md }}</div></details>
+      {% elif q.type == 'match' and qt.is_structured(q) %}
+        <div class="sub-box">{{ qt.match_table_md(q) | md }}<p><b>Σωστή αντιστοίχιση:</b> {{ qt.match_answer_text(q) }}</p></div>
+        <p class="hint">Μονάδες ανάλογα με τις σωστές αντιστοιχίσεις. Τα ζεύγη αλλάζουν από την τράπεζα θεμάτων.</p>
+      {% elif q.type == 'fill' and qt.is_structured(q) %}
+        <p class="hint">Τα κενά είναι τα <b>έντονα</b>. Γίνονται δεκτές και απαντήσεις χωρίς τόνους ή με άλλα κεφαλαία/πεζά. Μονάδες ανάλογα με τα σωστά κενά.</p>
+      {% else %}
+        <details><summary class="subtle">Ενδεικτική απάντηση</summary><div class="sub-box">{{ q.answer | md }}</div></details>
+      {% endif %}
+      {% if q.code %}
+      <div class="tests-box">
+        <b>🧪 Αυτόματος έλεγχος προγράμματος</b>
+        <p class="hint">Γράψε τιμές εισόδου (για τις ΔΙΑΒΑΣΕ) για κάθε σενάριο· τα σενάρια χωρίζονται με γραμμή <code>---</code>.
+          Η αναμενόμενη έξοδος υπολογίζεται τρέχοντας την ενδεικτική λύση. Ο μαθητής παίρνει μονάδες ανάλογα με τα σενάρια που περνά.</p>
+        <textarea class="mono" rows="5" name="tests_{{ q.label }}" id="tests_{{ q.label }}" placeholder="5 3 8&#10;---&#10;0">{% for t in q.tests %}{{ t.input }}{% if not loop.last %}
+---
+{% endif %}{% endfor %}</textarea>
+        {% if has_ai %}<button type="button" class="btn small" data-suggest="{{ url_for('quiz.suggest_inputs', cid=c.id, qzid=qz.id, label=q.label) }}" data-target="tests_{{ q.label }}">✨ Πρόταση σεναρίων με AI</button>{% endif %}
+        {% if q.tests %}<details><summary class="subtle">Αναμενόμενες έξοδοι ({{ q.tests|length }} σενάρια)</summary>
+          {% for t in q.tests %}<div class="sub-box small"><b>Είσοδος:</b> {{ t.input }}<br><b>Έξοδος:</b> {{ (t.expected or ['(καμία)'])|join(' ⏎ ') }}</div>{% endfor %}</details>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="row">
+    <button class="btn" name="act" value="save">💾 Αποθήκευση</button>
+    {% if qz.published %}<button class="btn ghost" name="act" value="unpublish">Απόσυρση</button>
+    {% else %}<button class="btn primary big" name="act" value="publish">📢 Δημοσίευση στους μαθητές</button>{% endif %}
+    <button class="btn danger ghost" name="act" value="delete" onclick="return confirm('Διαγραφή τεστ και απαντήσεων;')">Διαγραφή</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-suggest]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true; const t = b.textContent; b.textContent = '⏳ Το AI σκέφτεται…';
+    try {
+      const r = await (await fetch(b.dataset.suggest, {method: 'POST'})).json();
+      if (r.ok) document.getElementById(b.dataset.target).value = r.inputs.join('\n---\n'); else alert(r.error);
+    } finally { b.disabled = false; b.textContent = t; }
+  }));
+</script>
+{% endblock %}

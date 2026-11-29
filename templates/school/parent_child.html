@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ child.full_name }}{% endblock %}
+{% block content %}
+{% if kids|length > 1 %}
+<nav class="tabs">{% for k in kids %}<a href="{{ url_for('school.parent_child', sid=k.id) }}" class="{{ 'on' if k.id == child.id }}">🎒 {{ k.full_name }}</a>{% endfor %}</nav>
+{% endif %}
+<div class="page-head"><h1>{{ child.full_name }}</h1>
+  <div class="row-btns">
+    {% if fb.charged or fb.paid %}<a class="btn {{ 'danger-soft' if fb.balance > 0 }}" href="{{ url_for('fin.parent_fees', sid=child.id) }}">💶 Δίδακτρα{% if fb.balance > 0 %}: οφειλή {{ money(fb.balance) }}{% else %} ✓{% endif %}</a>{% endif %}
+    <a class="btn" href="{{ url_for('comms.threads', student=child.id) }}">✉️ Μήνυμα σε καθηγητή</a>
+    <a class="btn ghost" href="{{ url_for('gdpr.parent_export', sid=child.id) }}" title="Όλα τα δεδομένα του παιδιού σε αρχείο (GDPR)">⬇ Λήψη δεδομένων</a></div></div>
+{% include "meet/_upcoming.html" %}
+{% set reps = reports_for(child.id) %}
+{% if reps %}<div class="card"><h2>📄 Έλεγχοι προόδου</h2>
+  {% for r in reps %}<a class="notif" href="{{ url_for('rep.parent_report', rid=r.id) }}"><div><b>{{ r.label }}</b><div class="subtle">δημοσιεύτηκε {{ r.published }}</div></div></a>{% endfor %}</div>{% endif %}
+{% if nxt or anns %}
+<div class="layout">
+  {% if nxt %}<div class="card"><div class="card-head"><h2>🕒 Επόμενα μαθήματα</h2><a class="btn small ghost" href="{{ url_for('comms.week', child=child.id) }}">Πρόγραμμα</a></div>
+    {% for n in nxt %}<div class="slot"><b>{{ n.when }} {{ n.s.start }}–{{ n.s.end }}</b><span>{{ n.s.subject_name }}</span><span class="muted small">{{ n.s.teacher_name or '' }}{% if n.s.room %} · 📍 {{ n.s.room }}{% endif %}</span></div>{% endfor %}</div>{% endif %}
+  {% if anns %}<div class="card"><h2>📣 Ανακοινώσεις</h2>{% set show_subject = true %}{% include "comms/_ann.html" %}</div>{% endif %}
+</div>
+{% endif %}
+{% if not current_user.email %}<div class="flash">💡 Πρόσθεσε το email σου στον <a href="{{ url_for('auth.account') }}">λογαριασμό σου</a> για να ενημερώνεσαι για απουσίες και νέους βαθμούς.</div>{% endif %}
+
+{% for c, r in reports %}
+<section class="card">
+  <div class="card-head"><h2>📘 {{ c.subject_name }} <small class="muted">{{ c.name }} · {{ c.teacher_name or '' }}</small></h2></div>
+  <div class="kpis">
+    <div class="kpi"><span>Μέσος όρος</span><b>{{ fmt(r.avg) }}<small class="muted" style="font-size:.9rem">/20</small></b></div>
+    <div class="kpi"><span>Απουσίες</span><b>{{ r.counts['απών'] }}</b><span>+ {{ r.counts['δικαιολογημένη'] }} δικαιολογημένες</span></div>
+    <div class="kpi"><span>Καθυστερήσεις</span><b>{{ r.counts['καθυστέρηση'] }}</b></div>
+    <div class="kpi"><span>Παρουσία</span><b>{{ (r.rate|round|int ~ '%') if r.rate is not none else '—' }}</b><span>σε {{ r.lessons }} μαθήματα</span></div>
+  </div>
+
+  <div class="charts-grid">
+    <div>
+      <h3>Βαθμοί</h3>
+      {% if r.graded %}
+      <div class="chart-box" data-chart="line"
+           data-values='[]'
+           data-opts='{"min":0,"max":20,"title":"Βαθμοί"}' data-from="table-{{ c.id }}"></div>
+      <div class="table-wrap"><table class="table" id="table-{{ c.id }}">
+        <tr><th>Αξιολόγηση</th><th>Ημ/νία</th><th class="num">Βαθμός</th></tr>
+        {% for g, v20 in r.graded %}
+        <tr data-label="{{ g.title }}" data-v="{{ v20 }}"><td>{{ g.title }} <span class="muted small">· {{ g.kind }}</span>{% if g.comment %}<br><span class="subtle">{{ g.comment }}</span>{% endif %}</td>
+            <td class="small">{{ g.date or '' }}</td><td class="num"><b>{{ fmt(g.value) }}</b>/{{ fmt(g.max_value) }}</td></tr>
+        {% endfor %}
+      </table></div>
+      {% else %}<p class="muted">Δεν υπάρχουν βαθμοί ακόμη.</p>{% endif %}
+    </div>
+    <div>
+      <h3>Παρουσίες</h3>
+      {% set misses = r.attendance|selectattr('status', 'in', ['απών', 'δικαιολογημένη', 'καθυστέρηση'])|list %}
+      {% if misses %}
+      <div class="table-wrap"><table class="table">
+        <tr><th>Ημερομηνία</th><th>Κατάσταση</th><th>Σημείωση</th></tr>
+        {% for a in misses|reverse %}
+        <tr><td>{{ a.date }}</td><td><span class="st st-{{ STATUS_SHORT[a.status] }}">{{ STATUS_SHORT[a.status] }}</span> {{ a.status }}</td><td class="small">{{ a.note or '' }}</td></tr>
+        {% endfor %}
+      </table></div>
+      {% elif r.lessons %}<p>✅ Καμία απουσία σε {{ r.lessons }} μαθήματα.</p>
+      {% else %}<p class="muted">Δεν έχουν καταχωριστεί μαθήματα.</p>{% endif %}
+    </div>
+  </div>
+
+  {% if r.evaluations %}
+  <h3>⭐ Αξιολόγηση</h3>
+  {% for e in r.evaluations %}
+  <div class="sub-box" style="margin-bottom:8px">
+    <b>{{ e.period }}</b> ·
+    {% for key, label in CRITERIA %}{% if e[key] %}{{ label }} {{ '★' * e[key] }}{{ '☆' * (5 - e[key]) }}{{ ' · ' if not loop.last }}{% endif %}{% endfor %}
+    {% if e.comment %}<div style="margin-top:6px">{{ e.comment }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+</section>
+{% else %}
+<div class="empty card"><p>Το παιδί δεν είναι ακόμη γραμμένο σε τμήμα.</p></div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+  // δεδομένα γραφήματος από τον πίνακα βαθμών
+  document.querySelectorAll('[data-from]').forEach(h => {
+    const rows = [...document.querySelectorAll('#' + h.dataset.from + ' tr[data-label]')];
+    h.dataset.values = JSON.stringify(rows.map(r => ({label: r.dataset.label, value: +(+r.dataset.v).toFixed(2)})));
+  });
+</script>
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endblock %}

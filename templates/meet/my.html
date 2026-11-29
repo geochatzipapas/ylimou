@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Βιντεοκλήσεις{% endblock %}
+{% block content %}
+<h1>🎥 Οι βιντεοκλήσεις μου</h1>
+<div class="card">
+  {% for m in items %}{% set live = is_open(m) %}
+  <div class="meet-row {{ 'live' if live }}">
+    <div><b>{{ m.title }}</b><div class="subtle">{{ KINDS[m.kind] }} · {{ m.starts[8:10] }}/{{ m.starts[5:7] }} {{ m.starts[11:16] }} · {{ m.duration }}'{% if m.teacher_name %} · {{ m.teacher_name }}{% endif %}</div></div>
+    <a class="btn {{ 'primary' if live else 'ghost' }}" href="{{ url_for('meet.room', mid=m.id) }}">{{ 'Είσοδος' if live else 'Λεπτομέρειες' }}</a>
+  </div>
+  {% else %}<p class="muted">Δεν υπάρχουν προγραμματισμένες βιντεοκλήσεις.</p>{% endfor %}
+</div>
+{% endblock %}

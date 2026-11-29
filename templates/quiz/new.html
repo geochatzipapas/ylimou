@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Νέο τεστ{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ url_for('quiz.index', cid=c.id) }}">← {{ c.name }} · Τεστ</a>
+<h1>🧪 Νέο online τεστ</h1>
+<div class="kinds" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px">
+  <label class="kind"><input type="radio" name="src" value="doc" checked onchange="pick(this.value)"><span>📄<b>Από διαγώνισμα που δημιούργησα</b></span></label>
+  <label class="kind"><input type="radio" name="src" value="bank" onchange="pick(this.value)"><span>🗂<b>Από την τράπεζα θεμάτων</b></span></label>
+</div>
+<form method="post" class="card stack" id="f-doc">
+  <input type="hidden" name="source" value="doc">
+  <label>Διαγώνισμα
+    <select name="document_id" required>
+      {% for d in docs %}<option value="{{ d.id }}" {{ 'disabled' if not d.has_data }}>{{ d.title }} · {{ d.created[:10] }}{{ '' if d.has_data else ' (παλιά έκδοση – μη διαθέσιμο)' }}</option>
+      {% else %}<option value="" disabled>Δεν υπάρχουν διαγωνίσματα – φτιάξε ένα από τη σελίδα ύλης</option>{% endfor %}
+    </select></label>
+  {% set qz = none %}{% include "quiz/_settings.html" %}
+  <button class="btn primary big">Δημιουργία τεστ</button>
+</form>
+<form method="post" class="card stack" id="f-bank" style="display:none">
+  <input type="hidden" name="source" value="bank">
+  {% set qz = none %}{% include "quiz/_settings.html" %}
+  <div class="toolbar"><input type="search" id="bank-q" class="tree-search" placeholder="Αναζήτηση ερώτησης ή ενότητας…">
+    <span class="muted" id="bank-n">0 επιλεγμένες</span></div>
+  <div class="bank-pick">
+    {% for q in bank %}
+    <label class="bank-item"><input type="checkbox" name="qids" value="{{ q.id }}">
+      <span><span class="tag">{{ QTYPES.get(q.qtype, q.qtype) }}</span> <span class="muted small">{{ q.sec_code or '' }} {{ q.sec_title or '' }}</span><br>{{ q.text[:220] }}</span></label>
+    {% else %}<p class="muted">Η τράπεζα είναι άδεια. Γεμίζει κάθε φορά που δημιουργείς διαγώνισμα.</p>{% endfor %}
+  </div>
+  <button class="btn primary big">Δημιουργία τεστ</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  function pick(v) { document.getElementById('f-doc').style.display = v === 'doc' ? '' : 'none';
+                     document.getElementById('f-bank').style.display = v === 'bank' ? '' : 'none'; }
+  const bq = document.getElementById('bank-q'), norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  bq && bq.addEventListener('input', () => document.querySelectorAll('.bank-item').forEach(l =>
+    l.style.display = norm(l.textContent).includes(norm(bq.value)) ? '' : 'none'));
+  document.querySelectorAll('input[name=qids]').forEach(b => b.addEventListener('change', () =>
+    document.getElementById('bank-n').textContent = document.querySelectorAll('input[name=qids]:checked').length + ' επιλεγμένες'));
+</script>
+{% endblock %}

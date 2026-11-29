@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Πολιτική απορρήτου{% endblock %}
+{% block content %}
+<div class="card doc-body" style="max-width:820px;margin:0 auto">
+  <h1>🔒 Πολιτική απορρήτου</h1>
+  <p class="muted small">Έκδοση {{ version }}{% if updated %} · ενημέρωση {{ updated }}{% endif %}</p>
+  {{ policy | md }}
+</div>
+{% endblock %}

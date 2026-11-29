@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Εγγραφή σε τμήμα{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card stack auth-card join-card">
+    {% if c %}
+      <div class="join-icon">📘</div>
+      <h1>{{ c.subject_name }}</h1>
+      <p class="join-meta">Τμήμα <b>{{ c.name }}</b>{% if c.teacher_name %} · {{ c.teacher_name }}{% endif %}<br>
+        <span class="muted small">Κωδικός {{ code }}</span></p>
+      {% if wrong_role %}
+        <div class="flash error">Η εγγραφή σε τμήμα γίνεται μόνο από λογαριασμό μαθητή. Είσαι συνδεδεμένος/η ως
+          {{ ROLE_LABELS[current_user.role] }}.</div>
+        <a class="btn" href="{{ url_for('auth.logout') }}">Αποσύνδεση</a>
+      {% elif enrolled %}
+        <div class="flash">✓ Είσαι ήδη γραμμένος/η σε αυτό το τμήμα.</div>
+        <a class="btn primary big" href="{{ url_for('school.student_class', cid=c.id) }}">Άνοιγμα μαθήματος</a>
+      {% elif not c.join_open %}
+        <div class="flash error">Οι εγγραφές σε αυτό το τμήμα είναι κλειστές. Μίλησε με τον καθηγητή σου.</div>
+      {% else %}
+        <p>Συνδέθηκες ως <b>{{ current_user.full_name }}</b>. Θέλεις να γραφτείς σε αυτό το τμήμα;</p>
+        <form method="post"><button class="btn primary big" style="width:100%">✓ Εγγραφή στο τμήμα</button></form>
+        <p class="hint">Δεν είσαι εσύ; <a href="{{ url_for('auth.logout') }}">Αποσύνδεση</a></p>
+      {% endif %}
+    {% else %}
+      <div class="join-icon">🔢</div>
+      <h1>Εγγραφή σε τμήμα</h1>
+      <p class="muted">Σκάναρε το QR του καθηγητή ή γράψε τον κωδικό του τμήματος.</p>
+      <form method="post" action="{{ url_for('school.join_form') }}" class="stack">
+        <input name="code" value="{{ code }}" placeholder="π.χ. K7P-4QX" class="code-input" autocapitalize="characters" autocomplete="off" required>
+        <button class="btn primary big">Συνέχεια</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

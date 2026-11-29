@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ qz.title }}{% endblock %}
+{% block content %}
+<div class="take-bar">
+  <b>{{ qz.title }}</b>
+  <span id="saved" class="muted small"></span>
+  {% if deadline %}<span class="timer" id="timer" data-deadline="{{ deadline }}">--:--</span>{% endif %}
+</div>
+<form method="post" action="{{ url_for('quiz.student_submit', qzid=qz.id) }}" id="take" class="stack">
+  {% for q in questions %}{% set a = answers.get(q.label) %}
+  <div class="card qtake">
+    <div class="qhead"><b>{{ loop.index }}.</b> <span class="muted small">{{ '%g'|format(q.points) }} μον.</span></div>
+    {% if q.n_blanks %}
+      <p class="hint">Συμπλήρωσε τα κενά.</p>
+      <div class="qtext fill-text">{{ q.text | md | fill_inputs(q.label, a) }}</div>
+    {% else %}
+      <div class="qtext">{{ q.text | md }}</div>
+    {% endif %}
+    {% if q.n_blanks %}
+    {% elif q.left %}
+      <p class="hint">Αντιστοίχισε κάθε στοιχείο της στήλης Α με ένα της στήλης Β.</p>
+      <div class="match">{% for l in q.left %}{% set i = loop.index0 %}
+        <label class="match-row"><span><b>{{ loop.index }}.</b> {{ l|mdi }}</span>
+          <select name="a_{{ q.label }}_{{ i }}">
+            <option value="">— διάλεξε —</option>
+            {% for r in q.right %}<option value="{{ loop.index0 }}" {{ 'selected' if a and a[i] == loop.index0|string }}>{{ qt.GREEK[loop.index0] }}. {{ qt.plain_md(r) }}</option>{% endfor %}
+          </select></label>{% endfor %}
+      </div>
+      <div class="match-b">{% for r in q.right %}<span><b>{{ qt.GREEK[loop.index0] }}.</b> {{ r|mdi }}</span>{% endfor %}</div>
+    {% elif q.type == 'num' and q.unit is defined %}
+      <label class="num-ans">Αποτέλεσμα <input name="a_{{ q.label }}" value="{{ a or '' }}" inputmode="decimal" autocomplete="off" placeholder="π.χ. 12,5">{% if q.unit %} <span>{{ q.unit|mdi }}</span>{% endif %}</label>
+      <p class="hint">Γράψε μόνο τον αριθμό (δεκαδικά με κόμμα ή τελεία, π.χ. 2,5 ή 3·10^-2). Τη λύση γράψ' τη στο πρόχειρο.</p>
+    {% elif q.type == 'tf' %}
+      <div class="status-pick big">{% for v, l in [('Σ','Σωστό'),('Λ','Λάθος')] %}
+        <label><input type="radio" name="a_{{ q.label }}" value="{{ v }}" {{ 'checked' if a == v }}><span class="p">{{ l }}</span></label>{% endfor %}</div>
+    {% elif q.type == 'mc' %}
+      <div class="mc">{% for o in q.options %}
+        <label><input type="radio" name="a_{{ q.label }}" value="{{ loop.index0 }}" {{ 'checked' if a == loop.index0|string }}><span><b>{{ GREEK[loop.index0] }}.</b> {{ o|mdi }}</span></label>{% endfor %}</div>
+    {% elif q.code %}
+      <textarea class="mono code-answer" name="a_{{ q.label }}" rows="12" spellcheck="false" placeholder="ΠΡΟΓΡΑΜΜΑ …">{{ a or '' }}</textarea>
+      <div class="row"><input class="try-in" placeholder="Τιμές εισόδου για δοκιμή (π.χ. 5 3)"><button type="button" class="btn small try-run">▶ Δοκιμή</button></div>
+      <pre class="g-console try-out" hidden></pre>
+    {% else %}
+      <textarea name="a_{{ q.label }}" rows="5">{{ a or '' }}</textarea>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <button class="btn primary big" onclick="return confirm('Υποβολή του τεστ; Δεν μπορείς να αλλάξεις απαντήσεις μετά.')">📤 Υποβολή</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  const form = document.getElementById('take'), saved = document.getElementById('saved');
+  let dirty = false, submitting = false;
+  form.addEventListener('input', () => { dirty = true; });
+  async function save() {
+    if (!dirty) return; dirty = false;
+    try {
+      const r = await (await fetch("{{ url_for('quiz.student_save', qzid=qz.id) }}", {method: 'POST', body: new FormData(form)})).json();
+      saved.textContent = r.ok ? '✓ αποθηκεύτηκε ' + r.saved : '';
+      if (r.expired) { submitting = true; form.submit(); }
+    } catch (e) { dirty = true; saved.textContent = '⚠ χωρίς σύνδεση – θα ξαναδοκιμάσει'; }
+  }
+  setInterval(save, 15000);
+  form.addEventListener('submit', () => { submitting = true; });
+  window.addEventListener('beforeunload', e => { if (dirty && !submitting) { e.preventDefault(); e.returnValue = ''; } });
+  // χρονόμετρο
+  const t = document.getElementById('timer');
+  if (t) {
+    const end = new Date(t.dataset.deadline).getTime();
+    const tick = () => {
+      const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+      t.textContent = `⏱ ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      t.classList.toggle('low', s < 120);
+      if (s === 0 && !submitting) { submitting = true; form.submit(); }
+    };
+    tick(); setInterval(tick, 1000);
+  }
+  // δοκιμαστική εκτέλεση κώδικα ΓΛΩΣΣΑΣ
+  document.querySelectorAll('.try-run').forEach(b => b.addEventListener('click', async () => {
+    const box = b.closest('.qtake'), out = box.querySelector('.try-out');
+    const r = await (await fetch("{{ url_for('glossa_run') }}", {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code: box.querySelector('textarea').value, input: box.querySelector('.try-in').value, trace: false})})).json();
+    out.hidden = false;
+    out.textContent = r.output.map(o => (o.t === 'in' ? '› ' : '') + o.text).join('\n') + (r.ok ? '' : `\n✗ ${r.error} (γραμμή ${r.line})`);
+  }));
+  // Tab = 2 κενά στον κώδικα
+  document.querySelectorAll('.code-answer').forEach(ta => ta.addEventListener('keydown', e => {
+    if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); }
+  }));
+</script>
+{% endblock %}

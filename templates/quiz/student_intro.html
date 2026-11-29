@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ qz.title }}{% endblock %}
+{% block content %}
+<div class="auth-wrap"><div class="card stack auth-card join-card">
+  <div class="join-icon">🧪</div>
+  <h1>{{ qz.title }}</h1>
+  <p class="join-meta">{{ qz.subject_name }} · {{ qz.class_name }}</p>
+  <div class="kpis" style="text-align:left">
+    <div class="kpi"><span>Ερωτήσεις</span><b>{{ questions|length }}</b></div>
+    <div class="kpi"><span>Χρόνος</span><b>{{ (qz.duration_min ~ "'") if qz.duration_min else '—' }}</b></div>
+  </div>
+  {% if qz.instructions %}<div class="sub-box" style="text-align:left">{{ qz.instructions }}</div>{% endif %}
+  {% if state == 'not_open' %}<div class="flash">Το τεστ ανοίγει στις {{ fmt_dt(qz.opens) }}.</div>
+  {% elif state == 'closed' %}<div class="flash error">Το τεστ έκλεισε στις {{ fmt_dt(qz.closes) }}.</div>
+  {% else %}
+    <p class="hint" style="text-align:left">{% if qz.duration_min %}Μόλις πατήσεις «Έναρξη», ξεκινά το χρονόμετρο και δεν σταματά.{% endif %}
+      Οι απαντήσεις σου αποθηκεύονται αυτόματα. Μπορείς να υποβάλεις μία φορά.{% if qz.closes %} Κλείνει στις {{ fmt_dt(qz.closes) }}.{% endif %}</p>
+    <form method="post" action="{{ url_for('quiz.student_start', qzid=qz.id) }}"><button class="btn primary big" style="width:100%">▶ Έναρξη</button></form>
+  {% endif %}
+</div></div>
+{% endblock %}

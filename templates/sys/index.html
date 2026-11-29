@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Έλεγχος συστήματος{% endblock %}
+{% block content %}
+<h1>🩺 Έλεγχος συστήματος</h1>
+<div class="layout">
+  <div class="stack">
+    {% for grp, items in groups.items() %}
+    <div class="card"><h2>{{ grp }}</h2>
+      {% for c in items %}
+      <div class="chk {{ c.status }}">
+        <span class="chk-i">{{ {'ok': '✅', 'warn': '⚠️', 'fail': '❌', 'info': 'ℹ️'}[c.status] }}</span>
+        <div><b>{{ c.title }}</b> <span class="muted">{{ c.msg }}</span>{% if c.fix %}<div class="small">{{ c.fix }}</div>{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="stack">
+    <div class="card stack"><h2>Δοκιμές με ένα κλικ</h2>
+      <div><button class="btn" data-test="{{ url_for('sys.test_ai') }}">🤖 Δοκιμή AI</button> <span class="test-out small"></span></div>
+      <form class="row" data-test-form="{{ url_for('sys.test_email') }}"><input name="to" type="email" value="{{ admin_email or '' }}" placeholder="email σου">
+        <button class="btn">✉️ Δοκιμή email</button></form><span class="test-out small" id="email-out"></span>
+      <div><a class="btn" href="{{ url_for('auth.account') }}#app">📲 Δοκιμή ειδοποίησης στο κινητό</a></div>
+      <div><a class="btn" href="{{ url_for('backups_page') }}">💾 Αντίγραφα ασφαλείας</a></div>
+    </div>
+    <form method="post" class="card stack" id="pilot">
+      <h2>🧭 Πιλοτική χρήση <small class="muted">{{ done }}/{{ total }}</small></h2>
+      <div class="progress"><span style="width: {{ (done / total * 100)|round }}%"></span></div>
+      <p class="hint">Δοκίμασε την εφαρμογή με ένα τμήμα για 2–3 εβδομάδες πριν την ανοίξεις σε όλους. Τσέκαρε ό,τι ολοκληρώνεις.</p>
+      {% for grp, items in pilot.items() %}<h3>{{ grp }}</h3>
+        {% for k, text, on in items %}<label class="check"><input type="checkbox" name="{{ k }}" value="1" {{ 'checked' if on }}> <span>{{ text }}</span></label>{% endfor %}
+      {% endfor %}
+      <label>Σημειώσεις / προβλήματα που βρήκαμε <textarea name="notes" rows="5">{{ notes }}</textarea></label>
+      <button class="btn primary">Αποθήκευση</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-test]').forEach(b => b.addEventListener('click', async () => {
+    const out = b.parentElement.querySelector('.test-out'); out.textContent = '⏳ …'; b.disabled = true;
+    try { const r = await (await fetch(b.dataset.test, {method: 'POST'})).json(); out.textContent = r.msg; }
+    catch (e) { out.textContent = '✗ ' + e.message; } finally { b.disabled = false; }
+  }));
+  document.querySelectorAll('[data-test-form]').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault(); const out = document.getElementById('email-out'); out.textContent = '⏳ …';
+    const r = await (await fetch(f.dataset.testForm, {method: 'POST', body: new FormData(f)})).json(); out.textContent = r.msg;
+  }));
+</script>
+{% endblock %}
